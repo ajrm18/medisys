@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediSys – Mi Portal</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    /* ── Layout fixes ── */
+    .app-layout { display:flex; min-height:100vh; }
+    .sidebar { width:260px; flex-shrink:0; }
+    .main-area { flex:1; min-width:0; overflow-x:hidden; }
+
+    /* ── Welcome hero ── */
+    .welcome-hero {
+      background: var(--grad);
+      border-radius: var(--r-xl);
+      padding: 32px 36px;
+      margin-bottom: 28px;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .welcome-hero h1 { font-family:var(--font-d); font-size:1.8rem; margin-bottom:6px; }
+    .welcome-hero p  { opacity:.82; font-size:.92rem; max-width:480px; }
+    .welcome-hero-icon { font-size:4rem; opacity:.9; flex-shrink:0; }
+
+    /* ── Stats row ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+    .stat-card-p {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r-l);
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: var(--shadow-s);
+      transition: var(--trans);
+      border-top: 4px solid var(--teal);
+    }
+    .stat-card-p:hover { transform:translateY(-3px); box-shadow:var(--shadow-m); }
+    .stat-num-p { font-size:2rem; font-weight:700; color:var(--text); line-height:1; margin-bottom:6px; }
+    .stat-lbl-p { font-size:.82rem; color:var(--text-m); }
+    .stat-ico-p { font-size:1.5rem; margin-bottom:8px; }
+
+    /* ── Two col grid ── */
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-bottom:22px; }
+
+    /* ── Patient ficha ── */
+    .ficha {
+      background: var(--teal-pale);
+      border-radius: var(--r-l);
+      border: 1px solid var(--border);
+      padding: 22px 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+    html.dark .ficha { background:rgba(20,184,166,.08); }
+    .ficha-avatar {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--grad);
+      color: white; font-size:1.6rem; font-weight:700;
+      display:flex; align-items:center; justify-content:center;
+      flex-shrink:0; box-shadow: var(--shadow-m);
+    }
+    .ficha-name { font-size:1.15rem; font-weight:700; color:var(--text); margin-bottom:4px; }
+    .ficha-meta { font-size:.83rem; color:var(--text-m); margin-bottom:8px; }
+    .ficha-badges { display:flex; gap:8px; flex-wrap:wrap; }
+
+    /* ── Quick actions ── */
+    .qa-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:28px; }
+    .qa-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-l);
+      padding: 20px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--trans);
+      text-decoration: none;
+      display: block;
+    }
+    .qa-card:hover { border-color:var(--teal); transform:translateY(-3px); box-shadow:var(--shadow-m); background:var(--teal-pale); }
+    .qa-ico { font-size:2rem; margin-bottom:10px; }
+    .qa-lbl { font-size:.82rem; font-weight:600; color:var(--text); }
+
+    /* ── Cita item ── */
+    .cita-row { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border); gap:12px; }
+    .cita-row:last-child { border-bottom:none; }
+    .cita-med { font-weight:700; font-size:.9rem; }
+    .cita-mot { font-size:.78rem; color:var(--text-m); margin-top:2px; }
+    .cita-right { text-align:right; flex-shrink:0; }
+
+    /* ── Empty state ── */
+    .empty { text-align:center; padding:36px 20px; }
+    .empty-ico { font-size:2.5rem; opacity:.4; margin-bottom:10px; }
+    .empty p { color:var(--text-m); font-size:.86rem; }
+    .empty a { color:var(--teal); font-weight:600; }
+
+    /* ── Section header ── */
+    .sec-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; flex-wrap:wrap; gap:12px; }
+    .sec-head h2 { font-size:1.3rem; font-weight:700; }
+    .sec-tag { display:inline-flex; align-items:center; gap:5px; background:var(--teal-pale); color:var(--teal-d); padding:3px 12px; border-radius:20px; font-size:.74rem; font-weight:700; margin-bottom:5px; }
+    html.dark .sec-tag { background:rgba(20,184,166,.12); color:var(--teal-l); }
+
+    /* ── Responsive ── */
+    @media(max-width:1024px){
+      .sidebar { position:fixed; left:-260px; top:0; height:100vh; z-index:300; transition:left .3s; }
+      .sidebar.open { left:0; box-shadow:var(--shadow-xl); }
+      .main-area { margin-left:0; }
+      .hamburger-dash { display:flex !important; }
+      .two-col { grid-template-columns:1fr; }
+      .qa-grid { grid-template-columns:repeat(2,1fr); }
+    }
+    @media(max-width:640px){
+      .welcome-hero { padding:22px 20px; }
+      .welcome-hero h1 { font-size:1.4rem; }
+      .welcome-hero-icon { display:none; }
+      .stats-row { grid-template-columns:1fr 1fr 1fr; gap:12px; }
+      .stat-num-p { font-size:1.5rem; }
+      .ficha { flex-direction:column; text-align:center; }
+      .qa-grid { grid-template-columns:repeat(2,1fr); }
+      .main-content { padding:16px; }
+    }
+  </style>
+</head>
+<body>
+<script>
+  // Aplicar dark mode instantáneamente antes de renderizar
+  if(localStorage.getItem('medisys_dark')==='true'){
+    document.documentElement.classList.add('dark');
+  }
+</script>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <svg viewBox="0 0 40 40" fill="none"><rect x="16" y="4" width="8" height="32" rx="4" fill="#5eead4"/><rect x="4" y="16" width="32" height="8" rx="4" fill="#5eead4"/></svg>
+      <div class="sidebar-logo-txt"><h2>MediSys</h2><span>Mi Portal de Salud</span></div>
+    </div>
+    <div class="sidebar-user">
+      <div class="s-avatar" id="sAvatar">🧑</div>
+      <div id="sNombre" style="color:white;font-size:.92rem;font-weight:700;margin-top:4px;line-height:1.3;">Cargando...</div>
+      <div style="color:rgba(255,255,255,.6);font-size:.74rem;margin-top:2px;">Paciente</div>
+    </div>
+    <button class="dark-sidebar-btn" onclick="toggleDarkMode()" id="darkBtn">🌙 Modo oscuro</button>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Mi información</div>
+      <a class="nav-link-s active" onclick="show('inicio',this)"><span class="nav-icon">🏠</span> Inicio</a>
+      <a class="nav-link-s" onclick="show('citas',this)"><span class="nav-icon">📅</span> Mis Citas</a>
+      <a class="nav-link-s" onclick="show('consultas',this)"><span class="nav-icon">🩺</span> Mis Consultas</a>
+      <a class="nav-link-s" onclick="show('recetas',this)"><span class="nav-icon">💊</span> Mis Recetas</a>
+      <div class="nav-section">Servicios</div>
+      <a class="nav-link-s" href="agendar.html"><span class="nav-icon">➕</span> Agendar Cita</a>
+      <a class="nav-link-s" href="medicos.html"><span class="nav-icon">👨‍⚕️</span> Ver Médicos</a>
+      <div class="nav-section">Cuenta</div>
+      <a class="nav-link-s" onclick="show('perfil',this)"><span class="nav-icon">⚙️</span> Mi Perfil</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="cerrarSesion()">⬅️ Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-area">
+    <header class="main-header">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="hamburger-dash" id="hambBtn" onclick="openSidebar()" style="display:none"><span></span><span></span><span></span></button>
+        <span class="page-title-h" id="pageTitle">🏠 Mi Portal</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <span style="font-size:.82rem;color:var(--text-m);display:none;" id="hFecha" class="date-desktop"></span>
+        <button onclick="cerrarSesion()" style="background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--text-m);" title="Cerrar sesión">🚪</button>
+      </div>
+    </header>
+
+    <div class="main-content">
+
+      <!-- ══ INICIO ══ -->
+      <section id="sec-inicio">
+        <!-- Hero bienvenida -->
+        <div class="welcome-hero">
+          <div>
+            <h1 id="welcomeMsg">Bienvenido 👋</h1>
+            <p id="welcomeSub">Accede a tus citas, consultas y recetas desde aquí.</p>
+          </div>
+          <div class="welcome-hero-icon">🏥</div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row" id="statsRow">
+          <div class="stat-card-p"><div class="stat-ico-p">📅</div><div class="stat-num-p" id="stCitas">0</div><div class="stat-lbl-p">Próximas citas</div></div>
+          <div class="stat-card-p"><div class="stat-ico-p">🩺</div><div class="stat-num-p" id="stCons">0</div><div class="stat-lbl-p">Consultas</div></div>
+          <div class="stat-card-p"><div class="stat-ico-p">💊</div><div class="stat-num-p" id="stRec">0</div><div class="stat-lbl-p">Recetas disponibles</div></div>
+        </div>
+
+        <!-- Ficha paciente -->
+        <div class="ficha" id="fichaEl"></div>
+
+        <!-- Acciones rápidas -->
+        <h3 style="font-size:.82rem;font-weight:700;color:var(--text-m);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;">Acciones rápidas</h3>
+        <div class="qa-grid">
+          <a href="agendar.html" class="qa-card"><div class="qa-ico">📅</div><div class="qa-lbl">Agendar cita</div></a>
+          <a onclick="irA('citas')" class="qa-card" style="cursor:pointer;"><div class="qa-ico">🗓️</div><div class="qa-lbl">Ver mis citas</div></a>
+          <a onclick="irA('recetas')" class="qa-card" style="cursor:pointer;"><div class="qa-ico">💊</div><div class="qa-lbl">Mis recetas</div></a>
+          <a href="medicos.html" class="qa-card"><div class="qa-ico">👨‍⚕️</div><div class="qa-lbl">Ver médicos</div></a>
+        </div>
+
+        <!-- Próximas citas + última consulta -->
+        <div class="two-col">
+          <div class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <span class="card-title">📅 Próximas citas</span>
+              <a href="agendar.html" class="btn btn-sm btn-primary">+ Nueva</a>
+            </div>
+            <div id="dashCitas"></div>
+          </div>
+          <div class="card" style="margin-bottom:0">
+            <div class="card-header"><span class="card-title">🩺 Última consulta</span></div>
+            <div id="dashConsulta"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ CITAS ══ -->
+      <section id="sec-citas" class="hidden">
+        <div class="sec-head">
+          <div><div class="sec-tag">📅 Agenda médica</div><h2>Mis Citas</h2></div>
+          <a href="agendar.html" class="btn btn-primary">➕ Nueva cita</a>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Hora</th><th>Médico</th><th>Especialidad</th><th>Motivo</th><th>Estado</th></tr></thead>
+              <tbody id="tableCitas"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ CONSULTAS ══ -->
+      <section id="sec-consultas" class="hidden">
+        <div class="sec-head">
+          <div><div class="sec-tag">🩺 Historial médico</div><h2>Mis Consultas</h2></div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Médico</th><th>Especialidad</th><th>Diagnóstico</th><th>Acciones</th></tr></thead>
+              <tbody id="tableCons"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ RECETAS ══ -->
+      <section id="sec-recetas" class="hidden">
+        <div class="sec-head">
+          <div><div class="sec-tag">💊 Medicamentos</div><h2>Mis Recetas</h2></div>
+        </div>
+        <div class="alert alert-info" style="margin-bottom:20px;">ℹ️ Recetas emitidas por tu médico tratante. Descárgalas como respaldo digital.</div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Médico</th><th>Diagnóstico</th><th>Medicamentos</th><th>Descarga</th></tr></thead>
+              <tbody id="tableRecetas"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ PERFIL ══ -->
+      <section id="sec-perfil" class="hidden">
+        <div class="sec-head">
+          <div><div class="sec-tag">⚙️ Mi cuenta</div><h2>Mi Perfil</h2></div>
+        </div>
+        <div class="card" style="max-width:600px;">
+          <div id="perfilInfo" style="margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border);">
+            <!-- datos actuales -->
+          </div>
+          <h3 style="font-size:.95rem;font-weight:700;margin-bottom:16px;">Editar información de contacto</h3>
+          <form id="perfilForm" onsubmit="guardarPerfil(event)" novalidate>
+            <div class="form-group">
+              <label>📧 Correo electrónico <span style="color:var(--danger);font-weight:700;">*</span></label>
+              <input type="email" id="pEmail" placeholder="correo@ejemplo.com" maxlength="100"
+                oninput="validarEmailPerfil()"/>
+              <div class="field-live-err" id="ePEmail">Ingrese un correo electrónico válido (ej: nombre@dominio.com).</div>
+            </div>
+            <div class="form-group">
+              <label>📞 Teléfono</label>
+              <input id="pTel" placeholder="0991234567" maxlength="15"
+                oninput="this.value=this.value.replace(/[^0-9\+\-\s]/g,'')"/>
+              <div class="field-live-err" id="ePTel">Ingrese un teléfono válido.</div>
+            </div>
+            <div id="perfilMsg" style="display:none;padding:10px 14px;border-radius:var(--r);font-size:.86rem;margin-bottom:14px;"></div>
+            <button type="submit" class="btn btn-primary" id="btnGuardarPerfil">💾 Guardar cambios</button>
+          </form>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal detalle -->
+<div class="modal-bg" id="modalDet">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-header">
+      <span class="modal-title">🩺 Detalle de Consulta</span>
+      <button class="modal-close" onclick="closeModal('modalDet')">✕</button>
+    </div>
+    <div id="detBody"></div>
+  </div>
+</div>
+
+<script type="module">
+import { auth, db, onAuthStateChanged, signOut, getDoc, doc,
+  collection, query, where, getDocs, toggleDark }
+  from '../js/firebase-config.js';
+
+window.toggleDarkMode = () => {
+  const isDark = document.documentElement.classList.toggle('dark');
+  localStorage.setItem('medisys_dark', isDark);
+  const btn = document.getElementById('darkBtn');
+  btn.textContent = isDark ? '☀️ Modo claro' : '🌙 Modo oscuro';
+};
+let session = null, pacData = null;
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { window.location.href='login.html'; return; }
+  const snap = await getDoc(doc(db,'usuarios',user.uid));
+  if (!snap.exists()) { window.location.href='login.html'; return; }
+  session = { uid:user.uid, ...snap.data() };
+  pacData = session;
+  document.getElementById('sAvatar').textContent = (session.nombre||'P')[0];
+  document.getElementById('sNombre').textContent  = session.nombre;
+  document.getElementById('welcomeMsg').textContent = '👋 Hola, '+(session.nombre?.split(' ')[0]||'Paciente');
+  const opts={weekday:'long',year:'numeric',month:'long',day:'numeric'};
+  document.getElementById('welcomeSub').textContent = new Date().toLocaleDateString('es-EC',opts);
+  const btn=document.getElementById('darkBtn');
+  btn.textContent = document.documentElement.classList.contains('dark') ? '☀️ Modo claro' : '🌙 Modo oscuro';
+  document.getElementById('sNombre').textContent = session.nombre || 'Paciente';
+  // Show hamburger on mobile
+  if(window.innerWidth<=1024) document.getElementById('hambBtn').style.display='flex';
+  await renderInicio();
+});
+
+window.cerrarSesion=()=>signOut(auth).then(()=>window.location.href='login.html');
+window.openSidebar=()=>{document.getElementById('sidebar').classList.add('open');document.getElementById('sidebarOverlay').classList.add('show');};
+window.closeSidebar=()=>{document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('show');};
+
+const titles={inicio:'🏠 Mi Portal',citas:'📅 Mis Citas',consultas:'🩺 Mis Consultas',recetas:'💊 Mis Recetas',perfil:'⚙️ Mi Perfil'};
+window.irA=(name)=>{
+  // Encuentra el nav link correcto y llama show
+  const links = document.querySelectorAll('.nav-link-s');
+  let target = null;
+  links.forEach(l => { if(l.getAttribute('onclick') && l.getAttribute('onclick').includes("'"+name+"'")) target=l; });
+  show(name, target);
+};
+window.show=(name,el)=>{
+  document.querySelectorAll('[id^="sec-"]').forEach(s=>s.classList.add('hidden'));
+  document.getElementById('sec-'+name)?.classList.remove('hidden');
+  document.querySelectorAll('.nav-link-s').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.getElementById('pageTitle').textContent=titles[name]||name;
+  closeSidebar();
+  if(name==='citas')     renderCitas();
+  if(name==='perfil')    renderPerfil();
+  if(name==='consultas') renderConsultas();
+  if(name==='recetas')   renderRecetas();
+};
+
+function calcEdad(fn){if(!fn)return'—';const h=new Date(),n=new Date(fn);let e=h.getFullYear()-n.getFullYear();if(h<new Date(h.getFullYear(),n.getMonth(),n.getDate()))e--;return e;}
+async function getCitas(){try{const snap=await getDocs(query(collection(db,'citas'),where('pacienteId','==',session.uid)));return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.fecha.localeCompare(b.fecha));}catch(e){console.error('getCitas error:',e);return[];}}
+async function getConsultas(){try{const snap=await getDocs(query(collection(db,'consultas'),where('pacienteId','==',session.uid)));return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.fecha.localeCompare(a.fecha));}catch(e){console.error('getConsultas error:',e);return[];}}
+
+async function renderInicio(){
+  const p=pacData;
+  const citas=await getCitas(), cons=await getConsultas();
+  const hoy=new Date().toISOString().split('T')[0];
+  const prox=citas.filter(c=>c.fecha>=hoy&&c.estado!=='Cancelada');
+
+  document.getElementById('stCitas').textContent=prox.length;
+  document.getElementById('stCons').textContent=cons.length;
+  document.getElementById('stRec').textContent=cons.length;
+
+  // Ficha
+  if(p){
+    document.getElementById('fichaEl').innerHTML=`
+      <div class="ficha-avatar">${(p.nombre||'P')[0]}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="ficha-name">${p.nombre}</div>
+        <div class="ficha-meta">🪪 ${p.cedula||'—'} &nbsp;·&nbsp; 🎂 ${calcEdad(p.fechaNac)} años &nbsp;·&nbsp; ⚧ ${p.sexo||'—'}</div>
+        <div class="ficha-badges">
+          <span class="badge badge-teal">🩸 ${p.sangre||'—'}</span>
+          ${p.alergias?`<span class="badge badge-amber">⚠️ ${p.alergias}</span>`:''}
+          <span class="badge badge-blue">📧 ${p.email||'—'}</span>
+        </div>
+      </div>`;
+  }
+
+  // Próximas citas
+  document.getElementById('dashCitas').innerHTML=prox.length===0
+    ?`<div class="empty"><div class="empty-ico">📅</div><p>Sin citas próximas.<br/><a href="agendar.html">Agenda tu primera cita →</a></p></div>`
+    :prox.slice(0,3).map(c=>`
+      <div class="cita-row">
+        <div><div class="cita-med">🩺 ${c.medicoNombre||'—'}</div><div class="cita-mot">${c.motivoCita||'Consulta'} · ${c.especialidad||'—'}</div></div>
+        <div class="cita-right"><span class="badge badge-blue">📆 ${c.fecha}</span><div style="font-size:.76rem;color:var(--teal-d);margin-top:3px;">🕐 ${c.hora||'—'}</div></div>
+      </div>`).join('');
+
+  // Última consulta
+  if(cons.length>0){
+    const u=cons[0];
+    document.getElementById('dashConsulta').innerHTML=`
+      <div style="padding:4px 0">
+        <span class="badge badge-teal" style="margin-bottom:12px">📆 ${u.fecha}</span>
+        <p style="font-size:.9rem;margin-bottom:8px"><strong>🏥 Diagnóstico:</strong><br><span style="color:var(--text-m)">${u.diagnostico||'—'}</span></p>
+        <p style="font-size:.84rem;color:var(--text-m);margin-bottom:14px">🩺 ${u.medicoNombre||'—'} · ${u.especialidadMedico||'—'}</p>
+        <button class="btn btn-sm btn-success w-full" onclick="descargarReceta('${u.id}')">📄 Descargar receta PDF</button>
+      </div>`;
+  } else {
+    document.getElementById('dashConsulta').innerHTML=`<div class="empty"><div class="empty-ico">🩺</div><p>Sin consultas registradas.</p></div>`;
+  }
+}
+
+async function renderCitas(){
+  const list=await getCitas();
+  const ec={'Programada':'badge-blue','Confirmada':'badge-green','Completada':'badge-teal','Cancelada':'badge-red','Pendiente de confirmación':'badge-amber'};
+  document.getElementById('tableCitas').innerHTML=list.length===0
+    ?'<tr><td colspan="6" class="text-center text-muted" style="padding:32px">Sin citas registradas. <a href="agendar.html" style="color:var(--teal)">Agenda una cita →</a></td></tr>'
+    :list.map(c=>`<tr><td><strong>${c.fecha}</strong></td><td>🕐 ${c.hora||'—'}</td><td>${c.medicoNombre||'—'}</td><td><span class="badge badge-teal">${c.especialidad||'—'}</span></td><td>${c.motivoCita||'—'}</td><td><span class="badge ${ec[c.estado]||'badge-blue'}">${c.estado}</span></td></tr>`).join('');
+}
+
+async function renderConsultas(){
+  const list=await getConsultas();
+  document.getElementById('tableCons').innerHTML=list.length===0
+    ?'<tr><td colspan="5" class="text-center text-muted" style="padding:32px">Sin consultas.</td></tr>'
+    :list.map(c=>`<tr><td>${c.fecha}</td><td>${c.medicoNombre||'—'}</td><td><span class="badge badge-teal">${c.especialidadMedico||'—'}</span></td><td>${(c.diagnostico||'').substring(0,45)}…</td><td><button class="btn btn-sm btn-secondary" onclick="verDetalle('${c.id}')">🔍 Ver</button></td></tr>`).join('');
+}
+
+async function renderRecetas(){
+  const list=await getConsultas();
+  document.getElementById('tableRecetas').innerHTML=list.length===0
+    ?'<tr><td colspan="5" class="text-center text-muted" style="padding:32px">Sin recetas.</td></tr>'
+    :list.map(c=>`<tr><td><strong>${c.fecha}</strong></td><td>${c.medicoNombre||'—'}</td><td>${(c.diagnostico||'').substring(0,35)}…</td><td><small>${(c.medicamentos||'—').split('\n').slice(0,2).join('<br>')}${(c.medicamentos||'').split('\n').length>2?'<br/>…':''}</small></td><td><button class="btn btn-sm btn-success" onclick="descargarReceta('${c.id}')">📄 PDF</button></td></tr>`).join('');
+}
+
+window.verDetalle=async(id)=>{
+  const list=await getConsultas(); const c=list.find(x=>x.id===id); if(!c)return;
+  document.getElementById('detBody').innerHTML=`
+    <div style="display:grid;gap:14px;padding:4px 0">
+      <div><span class="badge badge-teal">📆 ${c.fecha}</span> <span class="badge badge-blue">${c.especialidadMedico||'—'}</span></div>
+      <div><strong>📝 Motivo:</strong><br><span style="color:var(--text-m)">${c.motivo||'—'}</span></div>
+      <div><strong>🏥 Diagnóstico:</strong><br><span style="color:var(--text-m)">${c.diagnostico||'—'}</span></div>
+      <div><strong>📋 Tratamiento:</strong><br><span style="color:var(--text-m)">${c.tratamiento||'—'}</span></div>
+      <div><strong>💊 Medicamentos:</strong>
+        <pre style="font-family:inherit;white-space:pre-wrap;font-size:.86rem;margin-top:6px;padding:12px;background:var(--bg);border-radius:var(--r);border:1px solid var(--border)">${c.medicamentos||'—'}</pre>
+      </div>
+      <div><strong>🩺 Médico:</strong> ${c.medicoNombre||'—'}</div>
+      <button class="btn btn-success w-full" onclick="descargarReceta('${c.id}')">📄 Descargar receta PDF</button>
+    </div>`;
+  openModal('modalDet');
+};
+
+window.descargarReceta=async(id)=>{
+  const list=await getConsultas(); const c=list.find(x=>x.id===id); if(!c)return;
+  const p=pacData; const{jsPDF}=window.jspdf; const pdf=new jsPDF();
+  pdf.setFillColor(10,37,64);pdf.rect(0,0,210,42,'F');
+  pdf.setTextColor(255,255,255);pdf.setFontSize(20);pdf.setFont('helvetica','bold');pdf.text('MediSys',14,18);
+  pdf.setFontSize(10);pdf.setFont('helvetica','normal');pdf.text('Sistema de Gestión Clínica Digital',14,26);
+  pdf.setFontSize(13);pdf.setFont('helvetica','bold');pdf.text('RECETA MÉDICA',105,34,{align:'center'});
+  pdf.setTextColor(10,37,64);pdf.setFontSize(11);pdf.setFont('helvetica','bold');pdf.text(c.medicoNombre||'Médico',14,55);
+  pdf.setTextColor(90,90,90);pdf.setFontSize(9);pdf.setFont('helvetica','normal');
+  pdf.text(c.especialidadMedico||'',14,62);pdf.text('Fecha: '+c.fecha,140,55);
+  pdf.setDrawColor(20,184,166);pdf.setLineWidth(.8);pdf.line(14,68,196,68);
+  pdf.setTextColor(10,37,64);pdf.setFontSize(10);pdf.setFont('helvetica','bold');pdf.text('DATOS DEL PACIENTE',14,78);
+  pdf.setTextColor(60,60,60);pdf.setFont('helvetica','normal');pdf.setFontSize(9);
+  pdf.text('Nombre: '+(p?.nombre||'—'),14,86);pdf.text('Cédula: '+(p?.cedula||'—'),14,93);
+  pdf.text('Edad: '+(p?calcEdad(p.fechaNac)+' años':'—'),120,86);pdf.text('Alergias: '+(p?.alergias||'Ninguna'),120,93);
+  pdf.line(14,100,196,100);
+  pdf.setTextColor(10,37,64);pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.text('DIAGNÓSTICO',14,109);
+  pdf.setTextColor(60,60,60);pdf.setFont('helvetica','normal');pdf.setFontSize(9);
+  const dl=pdf.splitTextToSize(c.diagnostico||'—',180);pdf.text(dl,14,117);let y=117+dl.length*6;
+  pdf.setTextColor(10,37,64);pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.text('MEDICAMENTOS',14,y+8);y+=17;
+  pdf.setTextColor(60,60,60);pdf.setFont('helvetica','normal');pdf.setFontSize(9);
+  (c.medicamentos||'—').split('\n').forEach(m=>{if(m.trim()){pdf.text('• '+m.trim(),18,y);y+=7;}});
+  if(c.tratamiento){pdf.setTextColor(10,37,64);pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.text('INDICACIONES',14,y+7);y+=16;pdf.setTextColor(60,60,60);pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.text(pdf.splitTextToSize(c.tratamiento,180),14,y);y+=12;}
+  pdf.setDrawColor(20,184,166);pdf.line(14,y+12,196,y+12);
+  pdf.setTextColor(90,90,90);pdf.setFontSize(8);pdf.text('Documento generado por MediSys – Sistema de Gestión Clínica.',14,y+20);
+  pdf.setFillColor(10,37,64);pdf.rect(0,282,210,15,'F');pdf.setTextColor(255,255,255);pdf.setFontSize(8);
+  pdf.text('MediSys · Quito, Ecuador',105,291,{align:'center'});
+  pdf.save('Receta_'+c.fecha+'.pdf');
+};
+
+function calcEdad(fn){if(!fn)return'—';const h=new Date(),n=new Date(fn);let e=h.getFullYear()-n.getFullYear();if(h<new Date(h.getFullYear(),n.getMonth(),n.getDate()))e--;return e;}
+// ── Perfil ──────────────────────────────────────
+function renderPerfil(){
+  const p=pacData;
+  if(!p)return;
+  document.getElementById('perfilInfo').innerHTML=`
+    <div style="display:grid;gap:10px;">
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px;">
+        <div style="width:56px;height:56px;border-radius:50%;background:var(--grad);color:white;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;">${(p.nombre||'P')[0]}</div>
+        <div>
+          <div style="font-weight:700;font-size:1.05rem;">${p.nombre||'—'}</div>
+          <div style="font-size:.82rem;color:var(--text-m);">🪪 ${p.cedula||'—'} · 🎂 ${calcEdad(p.fechaNac)} años · ⚧ ${p.sexo||'—'}</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:.87rem;">
+        <div><span style="color:var(--text-m);">🩸 Sangre:</span> <strong>${p.sangre||'—'}</strong></div>
+        <div><span style="color:var(--text-m);">⚠️ Alergias:</span> <strong>${p.alergias||'Ninguna'}</strong></div>
+      </div>
+      <div style="font-size:.82rem;color:var(--text-m);">Los datos de identificación (nombre, cédula, fecha de nacimiento) solo pueden modificarse contactando al médico.</div>
+    </div>`;
+  document.getElementById('pEmail').value = p.email||'';
+  document.getElementById('pTel').value   = p.telefono||'';
+}
+
+window.validarEmailPerfil=()=>{
+  const v=document.getElementById('pEmail').value.trim();
+  const re=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const err=document.getElementById('ePEmail');
+  const inp=document.getElementById('pEmail');
+  if(v&&!re.test(v)){err.classList.add('show');inp.classList.add('err');}
+  else{err.classList.remove('show');inp.classList.remove('err');}
+};
+
+window.guardarPerfil=async(e)=>{
+  e.preventDefault();
+  const email=document.getElementById('pEmail').value.trim();
+  const tel=document.getElementById('pTel').value.trim();
+  const re=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const msg=document.getElementById('perfilMsg');
+
+  if(!email||!re.test(email)){
+    document.getElementById('ePEmail').classList.add('show');
+    document.getElementById('pEmail').classList.add('err');
+    return;
+  }
+
+  const btn=document.getElementById('btnGuardarPerfil');
+  btn.textContent='Guardando...'; btn.disabled=true;
+  try{
+    const {updateDoc, doc:fDoc} = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    await updateDoc(fDoc(db,'usuarios',session.uid),{email:sanitize(email), telefono:sanitize(tel)});
+    pacData.email=email; pacData.telefono=tel; session.email=email;
+    msg.style.display='block'; msg.style.background='rgba(34,197,94,.1)';
+    msg.style.border='1px solid rgba(34,197,94,.2)'; msg.style.color='#166534';
+    msg.textContent='✅ Perfil actualizado correctamente.';
+    setTimeout(()=>msg.style.display='none',3000);
+  }catch(err){
+    msg.style.display='block'; msg.style.background='rgba(239,68,68,.08)';
+    msg.style.border='1px solid rgba(239,68,68,.2)'; msg.style.color='#ef4444';
+    msg.textContent='Error al guardar. Intenta nuevamente.';
+  }
+  btn.textContent='💾 Guardar cambios'; btn.disabled=false;
+};
+
+window.openModal=id=>document.getElementById(id).classList.add('open');
+window.closeModal=id=>document.getElementById(id).classList.remove('open');
+document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+window.addEventListener('resize',()=>{if(window.innerWidth<=1024)document.getElementById('hambBtn').style.display='flex';else{document.getElementById('hambBtn').style.display='none';closeSidebar();}});
+</script>
+</body>
+</html>

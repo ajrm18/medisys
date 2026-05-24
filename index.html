@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediSys – Sistema de Gestión Clínica</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<script>if(localStorage.getItem("medisys_dark")==="true"){document.documentElement.classList.add("dark");}</script>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand">
+    <svg viewBox="0 0 40 40" fill="none">
+      <rect x="16" y="4" width="8" height="32" rx="4" fill="#5eead4"/>
+      <rect x="4" y="16" width="32" height="8" rx="4" fill="#5eead4"/>
+    </svg>
+    Medi<span>Sys</span>
+  </a>
+  <div class="navbar-links">
+    <a href="index.html" class="nav-link active">Inicio</a>
+    <a href="pages/medicos.html" class="nav-link">Médicos</a>
+    <a href="pages/agendar.html" class="nav-link">Agendar Cita</a>
+    <a href="pages/login.html" class="btn-nav-outline" style="margin-left:8px">Iniciar sesión</a>
+    <a href="pages/registro.html" class="btn-nav">Registrarse</a>
+  </div>
+  <button class="hamburger" id="hamburger" aria-label="Menú" onclick="toggleMobile()">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="index.html" class="nav-link">🏠 Inicio</a>
+  <a href="pages/medicos.html" class="nav-link">👨‍⚕️ Médicos</a>
+  <a href="pages/agendar.html" class="nav-link">📅 Agendar Cita</a>
+  <a href="pages/login.html" class="nav-link">🔐 Iniciar sesión</a>
+  <a href="pages/registro.html" class="nav-link">✏️ Registrarse</a>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <h1>Tu salud,<br/><em>nuestra prioridad</em></h1>
+  <p>Accede a los mejores especialistas de Quito, agenda tu cita en minutos y lleva el control de tu historial médico desde cualquier dispositivo.</p>
+  <div class="hero-btns">
+    <a href="pages/agendar.html" class="btn-hero btn-hero-primary">📅 Agendar cita</a>
+    <a href="pages/medicos.html" class="btn-hero btn-hero-ghost">👨‍⚕️ Ver médicos</a>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat-item"><div class="stat-num">55</div><div class="stat-lbl">Médicos especialistas</div></div>
+  <div class="stat-item"><div class="stat-num">11</div><div class="stat-lbl">Especialidades</div></div>
+  <div class="stat-item"><div class="stat-num">24/7</div><div class="stat-lbl">Disponibilidad</div></div>
+  <div class="stat-item"><div class="stat-num">100%</div><div class="stat-lbl">Digital</div></div>
+</div>
+
+<!-- MÉDICOS -->
+<div class="section">
+  <h2 class="section-title">Nuestros Especialistas</h2>
+  <p class="section-sub">Encuentra al médico ideal para tu consulta filtrando por especialidad</p>
+
+  <div class="filters" id="filtros">
+    <button class="filter-btn active" onclick="filtrar('', this)">Todos</button>
+  </div>
+
+  <div class="search-bar">
+    <input class="search-input" id="buscarDoc" placeholder="🔍 Buscar médico por nombre..." oninput="renderMedicos()"/>
+  </div>
+
+  <div class="doctors-grid" id="medicosGrid"></div>
+</div>
+
+<!-- CÓMO FUNCIONA -->
+<div style="background:var(--teal-pale);padding:60px 24px;" id="como">
+  <div style="max-width:1000px;margin:0 auto;">
+    <h2 class="section-title">¿Cómo funciona?</h2>
+    <p class="section-sub">Tres pasos simples para agendar tu consulta</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;margin-top:8px;">
+      <div class="card" style="text-align:center;padding:32px 24px;">
+        <div style="font-size:2.5rem;margin-bottom:14px;">🔍</div>
+        <h3 style="margin-bottom:8px;font-size:1.05rem;">Elige tu especialista</h3>
+        <p style="color:var(--text-m);font-size:.88rem;">Explora nuestro directorio de 55 médicos en 11 especialidades y selecciona al que mejor se adapte a tu necesidad.</p>
+      </div>
+      <div class="card" style="text-align:center;padding:32px 24px;">
+        <div style="font-size:2.5rem;margin-bottom:14px;">📅</div>
+        <h3 style="margin-bottom:8px;font-size:1.05rem;">Agenda tu cita</h3>
+        <p style="color:var(--text-m);font-size:.88rem;">Selecciona la fecha y hora disponible directamente en el calendario. Recibirás confirmación inmediata.</p>
+      </div>
+      <div class="card" style="text-align:center;padding:32px 24px;">
+        <div style="font-size:2.5rem;margin-bottom:14px;">💊</div>
+        <h3 style="margin-bottom:8px;font-size:1.05rem;">Gestiona tu salud</h3>
+        <p style="color:var(--text-m);font-size:.88rem;">Accede a tu historial, consultas y recetas en PDF desde tu portal personal en cualquier dispositivo.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-brand">Medi<span>Sys</span></div>
+  <p>Sistema de gestión clínica digital para médicos y pacientes de Quito, Ecuador.</p>
+  <div class="footer-links">
+    <a href="index.html">Inicio</a>
+    <a href="pages/medicos.html">Médicos</a>
+    <a href="pages/agendar.html">Agendar cita</a>
+    <a href="pages/login.html">Iniciar sesión</a>
+  </div>
+  <div class="footer-copy">© 2026 MediSys · Anthony Rosero · PUCE</div>
+</footer>
+
+<!-- Dark mode float -->
+<button class="dark-btn-float" id="darkBtn" onclick="toggleDarkMode()" title="Cambiar tema">🌙</button>
+
+<script type="module">
+import { db, MEDICOS, ESPECIALIDADES, inicializarMedicos, toggleDark }
+  from './js/firebase-config.js';
+import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+window.toggleDarkMode = toggleDark;
+
+// Init dark btn
+(function(){
+  const btn = document.getElementById('darkBtn');
+  if (document.documentElement.classList.contains('dark')) btn.textContent = '☀️';
+})();
+
+// Mobile menu
+window.toggleMobile = function() {
+  const h = document.getElementById('hamburger');
+  const m = document.getElementById('mobileMenu');
+  h.classList.toggle('open');
+  m.classList.toggle('open');
+};
+
+// Filtros especialidades
+const filtrosEl = document.getElementById('filtros');
+ESPECIALIDADES.forEach(esp => {
+  const btn = document.createElement('button');
+  btn.className = 'filter-btn';
+  btn.textContent = esp;
+  btn.onclick = () => filtrar(esp, btn);
+  filtrosEl.appendChild(btn);
+});
+
+let filtroActivo = '';
+window.filtrar = function(esp, btn) {
+  filtroActivo = esp;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMedicos();
+};
+
+// Render médicos
+window.renderMedicos = function() {
+  const q = (document.getElementById('buscarDoc').value || '').toLowerCase();
+  const grid = document.getElementById('medicosGrid');
+  const lista = MEDICOS.filter(m =>
+    (!filtroActivo || m.especialidad === filtroActivo) &&
+    (!q || m.nombre.toLowerCase().includes(q))
+  );
+  if (lista.length === 0) {
+    grid.innerHTML = '<p class="text-muted text-center" style="grid-column:1/-1;padding:40px">No se encontraron médicos.</p>';
+    return;
+  }
+  grid.innerHTML = lista.map(m => `
+    <div class="doctor-card">
+      <div class="doctor-card-img">
+        <img src="${m.avatar}" alt="${m.nombre}" onerror="this.src='https://randomuser.me/api/portraits/men/50.jpg'"/>
+        <span class="doctor-esp-badge">${m.especialidad}</span>
+      </div>
+      <div class="doctor-card-body">
+        <div class="doctor-name">${m.nombre}</div>
+        <div class="doctor-info">🏆 ${m.experiencia} de experiencia</div>
+        <button class="btn-agendar" onclick="window.location.href='pages/agendar.html?medico=${m.id}'">
+          📅 Agendar cita
+        </button>
+      </div>
+    </div>
+  `).join('');
+};
+
+renderMedicos();
+inicializarMedicos().catch(console.error);
+</script>
+</body>
+</html>

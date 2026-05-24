@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediSys</title>
+  <!-- Sin título revelador, sin indexación -->
+  <meta name="robots" content="noindex, nofollow"/>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:#0a2540; }
+    .box { background:#1e293b; border-radius:16px; padding:40px 36px; width:100%; max-width:380px; border:1px solid #2d3748; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+    .logo { text-align:center; margin-bottom:32px; }
+    .logo h1 { font-family:'DM Sans',sans-serif; font-size:1.5rem; color:#e2e8f0; letter-spacing:2px; }
+    .logo span { color:#14b8a6; }
+    .logo p { color:#475569; font-size:.78rem; margin-top:4px; }
+    .field { margin-bottom:18px; }
+    .field label { display:block; font-size:.78rem; font-weight:600; color:#94a3b8; margin-bottom:6px; letter-spacing:.5px; text-transform:uppercase; }
+    .field input { width:100%; padding:11px 14px; border:1.5px solid #2d3748; border-radius:10px; background:#0f172a; color:#e2e8f0; font-family:'DM Sans',sans-serif; font-size:.92rem; outline:none; transition:all .2s; }
+    .field input:focus { border-color:#14b8a6; box-shadow:0 0 0 3px rgba(20,184,166,.12); }
+    .pw-wrap { position:relative; }
+    .pw-wrap input { padding-right:42px; }
+    .pw-eye { position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:#475569; cursor:pointer; font-size:.9rem; }
+    .pw-eye:hover { color:#94a3b8; }
+    .err { background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.2); color:#ef4444; border-radius:8px; padding:10px 13px; font-size:.82rem; margin-bottom:14px; display:none; }
+    .btn { width:100%; padding:12px; border-radius:10px; border:none; background:linear-gradient(135deg,#0d9488,#14b8a6); color:white; font-family:'DM Sans',sans-serif; font-size:.95rem; font-weight:600; cursor:pointer; transition:all .2s; margin-top:4px; }
+    .btn:hover { transform:translateY(-1px); box-shadow:0 4px 16px rgba(20,184,166,.3); }
+    .btn:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+    .back { text-align:center; margin-top:18px; }
+    .back a { color:#475569; font-size:.78rem; text-decoration:none; }
+    .back a:hover { color:#94a3b8; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<div class="box">
+  <div class="logo">
+    <h1>Medi<span>Sys</span></h1>
+    <p>Acceso restringido</p>
+  </div>
+  <form id="form" onsubmit="doLogin(event)" novalidate>
+    <div class="field">
+      <label>Correo</label>
+      <input type="email" id="email" autocomplete="off" spellcheck="false"/>
+    </div>
+    <div class="field">
+      <label>Contraseña</label>
+      <div class="pw-wrap">
+        <input type="password" id="pass" autocomplete="off"/>
+        <button type="button" class="pw-eye" onclick="togglePw()">👁</button>
+      </div>
+    </div>
+    <div class="err" id="err"></div>
+    <button type="submit" class="btn" id="btn">Ingresar</button>
+  </form>
+  <div class="back"><a href="../index.html">← Inicio</a></div>
+</div>
+
+<script type="module">
+import { auth, db, signInWithEmailAndPassword, onAuthStateChanged, getDoc, doc }
+  from '../js/firebase-config.js';
+
+window.togglePw = () => {
+  const p = document.getElementById('pass');
+  p.type = p.type === 'password' ? 'text' : 'password';
+};
+
+window.doLogin = async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  const pass  = document.getElementById('pass').value;
+  const err   = document.getElementById('err');
+  const btn   = document.getElementById('btn');
+  err.style.display = 'none';
+  if (!email || !pass) { err.textContent='Completa los campos.'; err.style.display='block'; return; }
+  btn.textContent = '...'; btn.disabled = true;
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, pass);
+    const snap = await getDoc(doc(db, 'usuarios', cred.user.uid));
+    if (!snap.exists()) throw new Error('no-profile');
+    const data = snap.data();
+    if (data.rol !== 'admin' && data.rol !== 'medico') throw new Error('no-access');
+    window.location.href = 'admin-dashboard.html';
+  } catch(e) {
+    let msg = 'Credenciales incorrectas.';
+    if (e.message === 'no-access') msg = 'No tienes permisos de administrador.';
+    if (e.code === 'auth/too-many-requests') msg = 'Demasiados intentos. Espera unos minutos.';
+    err.textContent = msg; err.style.display = 'block';
+    btn.textContent = 'Ingresar'; btn.disabled = false;
+  }
+};
+
+onAuthStateChanged(auth, async user => {
+  if (!user) return;
+  const snap = await getDoc(doc(db, 'usuarios', user.uid));
+  if (!snap.exists()) return;
+  if (snap.data().rol === 'admin' || snap.data().rol === 'medico') {
+    window.location.href = 'admin-dashboard.html';
+  }
+});
+</script>
+</body>
+</html>

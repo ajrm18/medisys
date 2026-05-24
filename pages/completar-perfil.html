@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediSys – Completar Perfil</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    body { background:var(--navy); display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px; }
+    .wrap { width:100%; max-width:500px; }
+    .card { background:var(--bg-card); border-radius:var(--r-xl); padding:36px 32px; box-shadow:var(--shadow-xl); border:1px solid var(--border); }
+    .logo { text-align:center; margin-bottom:22px; }
+    .logo h1 { font-family:var(--font-d); font-size:1.7rem; color:var(--navy); }
+    html.dark .logo h1 { color:var(--teal-l); }
+    .logo h1 span { color:var(--teal); }
+    .google-user { display:flex; align-items:center; gap:12px; background:var(--teal-pale); border:1px solid var(--border); border-radius:var(--r-l); padding:14px 16px; margin-bottom:22px; }
+    html.dark .google-user { background:rgba(20,184,166,.1); }
+    .g-avatar { width:44px; height:44px; border-radius:50%; border:2px solid var(--white); box-shadow:var(--shadow-s); }
+    .g-name { font-weight:700; font-size:.95rem; color:var(--text); }
+    .g-email { font-size:.8rem; color:var(--text-m); }
+    .req { color:var(--danger); margin-left:2px; font-weight:700; }
+    .req-note { font-size:.78rem; color:var(--text-m); margin-bottom:18px; }
+    .req-note span { color:var(--danger); font-weight:700; }
+  </style>
+</head>
+<body>
+<script>if(localStorage.getItem("medisys_dark")==="true"){document.documentElement.classList.add("dark");}</script>
+<div class="wrap">
+  <div class="card">
+    <div class="logo">
+      <h1>Medi<span>Sys</span></h1>
+      <p style="color:var(--text-m);font-size:.86rem;margin-top:4px;">Completa tu perfil para continuar</p>
+    </div>
+
+    <!-- Info del usuario de Google -->
+    <div class="google-user" id="googleUserInfo" style="display:none;">
+      <img class="g-avatar" id="gAvatar" src="" alt="foto"/>
+      <div>
+        <div class="g-name" id="gName">—</div>
+        <div class="g-email" id="gEmail">—</div>
+        <div style="font-size:.75rem;color:var(--teal-d);margin-top:2px;">✅ Cuenta de Google verificada</div>
+      </div>
+    </div>
+
+    <p class="req-note">Los campos marcados con <span>*</span> son obligatorios.</p>
+
+    <form id="perfilForm" onsubmit="guardarPerfil(event)" novalidate>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>👤 Nombre completo <span class="req">*</span></label>
+          <input id="nombre" maxlength="80" placeholder="Tu nombre completo"/>
+          <div class="form-err" id="eNombre">Solo letras, mínimo 3 caracteres.</div>
+        </div>
+        <div class="form-group">
+          <label>🪪 Cédula ecuatoriana <span class="req">*</span></label>
+          <input id="cedula" maxlength="10" inputmode="numeric" placeholder="10 dígitos"
+            oninput="this.value=this.value.replace(/\D/g,'')"/>
+          <div class="form-err" id="eCedula">Cédula ecuatoriana inválida.</div>
+        </div>
+        <div class="form-group">
+          <label>🎂 Fecha de nacimiento <span class="req">*</span></label>
+          <input type="date" id="fechaNac" onclick="this.showPicker()" style="cursor:pointer;"/>
+          <div class="form-err" id="eFecha">Seleccione una fecha válida.</div>
+        </div>
+        <div class="form-group">
+          <label>⚧ Sexo <span class="req">*</span></label>
+          <select id="sexo">
+            <option value="">Seleccione...</option>
+            <option>Masculino</option><option>Femenino</option><option>Otro</option>
+          </select>
+          <div class="form-err" id="eSexo">Seleccione una opción.</div>
+        </div>
+        <div class="form-group">
+          <label>🩸 Tipo de sangre</label>
+          <select id="sangre">
+            <option value="">Seleccione...</option>
+            <option>O+</option><option>O-</option><option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>📞 Teléfono</label>
+          <input id="telefono" maxlength="15" inputmode="tel" placeholder="0991234567"
+            oninput="this.value=this.value.replace(/[^0-9\+\-\s]/g,'')"/>
+        </div>
+        <div class="form-group full">
+          <label>⚠️ Alergias conocidas</label>
+          <input id="alergias" maxlength="200" placeholder="Ej: Penicilina, o escriba 'Ninguna'"/>
+        </div>
+      </div>
+
+      <div class="login-err" id="formErr" style="display:none;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:var(--danger);border-radius:var(--r);padding:10px 14px;font-size:.86rem;margin-bottom:14px;"></div>
+
+      <button type="submit" class="btn btn-primary btn-full btn-lg" id="btnGuardar">
+        ✅ Guardar y continuar
+      </button>
+    </form>
+  </div>
+</div>
+
+<button class="dark-btn-float" id="darkBtn" onclick="toggleDarkMode()" title="Cambiar tema">🌙</button>
+
+<script type="module">
+import { auth, db, onAuthStateChanged, getDoc, doc, updateDoc, getDocs,
+  collection, query, where, validarCedula, sanitize, toggleDark }
+  from '../js/firebase-config.js';
+
+window.toggleDarkMode = toggleDark;
+(function(){ if(localStorage.getItem('medisys_dark')==='true'){ document.documentElement.classList.add('dark'); const b=document.getElementById('darkBtn'); if(b) b.textContent='☀️'; } })();
+
+let currentUser = null;
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { window.location.href = 'login.html'; return; }
+  currentUser = user;
+
+  // Mostrar info de Google
+  if (user.photoURL) {
+    document.getElementById('gAvatar').src   = user.photoURL;
+    document.getElementById('googleUserInfo').style.display = 'flex';
+  }
+  document.getElementById('gName').textContent  = user.displayName || '—';
+  document.getElementById('gEmail').textContent = user.email || '—';
+
+  // Prellenar nombre desde Google
+  if (user.displayName) {
+    document.getElementById('nombre').value = user.displayName;
+  }
+
+  // Verificar si ya tiene cédula completa
+  const snap = await getDoc(doc(db, 'usuarios', user.uid));
+  if (snap.exists() && snap.data().cedula && snap.data().cedula.length === 10) {
+    window.location.href = 'paciente-dashboard.html';
+  }
+});
+
+function setErr(id, show, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (show) { if (msg) el.textContent = msg; el.classList.add('show'); }
+  else el.classList.remove('show');
+}
+function mark(id, bad) {
+  const el = document.getElementById(id);
+  if (el) { if (bad) el.classList.add('err'); else el.classList.remove('err'); }
+}
+function soloLetras(s) { return /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s\-\.]+$/.test(s.trim()); }
+
+window.guardarPerfil = async (e) => {
+  e.preventDefault();
+  let ok = true;
+
+  const nombre   = document.getElementById('nombre').value.trim();
+  const cedula   = document.getElementById('cedula').value.trim();
+  const fechaNac = document.getElementById('fechaNac').value;
+  const sexo     = document.getElementById('sexo').value;
+
+  if (!nombre || nombre.length < 3 || !soloLetras(nombre)) {
+    setErr('eNombre', true); mark('nombre', true); ok = false;
+  } else { setErr('eNombre', false); mark('nombre', false); }
+
+  if (!validarCedula(cedula)) {
+    setErr('eCedula', true, 'Cédula ecuatoriana inválida.'); mark('cedula', true); ok = false;
+  } else { setErr('eCedula', false); mark('cedula', false); }
+
+  if (!fechaNac || new Date(fechaNac) >= new Date()) {
+    setErr('eFecha', true, 'Ingrese una fecha de nacimiento válida.'); mark('fechaNac', true); ok = false;
+  } else { setErr('eFecha', false); mark('fechaNac', false); }
+
+  if (!sexo) {
+    setErr('eSexo', true); mark('sexo', true); ok = false;
+  } else { setErr('eSexo', false); mark('sexo', false); }
+
+  if (!ok) return;
+
+  // Verificar cédula duplicada
+  const q = query(collection(db, 'usuarios'), where('cedula', '==', cedula));
+  const snap = await getDocs(q);
+  if (!snap.empty && snap.docs[0].id !== currentUser.uid) {
+    setErr('eCedula', true, 'Ya existe una cuenta con esta cédula.');
+    mark('cedula', true); return;
+  }
+
+  const btn = document.getElementById('btnGuardar');
+  btn.textContent = 'Guardando...'; btn.disabled = true;
+  const errEl = document.getElementById('formErr');
+  errEl.style.display = 'none';
+
+  try {
+    await updateDoc(doc(db, 'usuarios', currentUser.uid), {
+      nombre:    sanitize(nombre),
+      cedula,
+      fechaNac,
+      sexo,
+      sangre:    document.getElementById('sangre').value,
+      telefono:  sanitize(document.getElementById('telefono').value.trim()),
+      alergias:  sanitize(document.getElementById('alergias').value.trim()) || 'Ninguna',
+      googleAuth: true
+    });
+    window.location.href = 'paciente-dashboard.html';
+  } catch (err) {
+    errEl.textContent = 'Error al guardar. Intenta nuevamente.';
+    errEl.style.display = 'block';
+    btn.textContent = '✅ Guardar y continuar'; btn.disabled = false;
+  }
+};
+</script>
+</body>
+</html>

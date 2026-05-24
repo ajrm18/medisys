@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediSys – Iniciar Sesión</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--navy); padding:20px; }
+    .login-wrap { width:100%; max-width:440px; }
+    .login-card { background:var(--bg-card); border-radius:var(--r-xl); padding:40px 36px; box-shadow:var(--shadow-xl); border:1px solid var(--border); }
+    .login-logo { text-align:center; margin-bottom:28px; }
+    .login-logo h1 { font-family:var(--font-d); font-size:2rem; color:var(--navy); }
+    html.dark .login-logo h1 { color:var(--teal-l); }
+    .login-logo h1 span { color:var(--teal); }
+    .login-logo p { color:var(--text-m); font-size:.88rem; margin-top:6px; }
+    .pw-wrap { position:relative; }
+    .pw-wrap input { padding-right:44px; }
+    .pw-eye { position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:.95rem; cursor:pointer; opacity:.5; transition:opacity .2s; }
+    .pw-eye:hover { opacity:1; }
+    .login-err { background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.2); color:var(--danger); border-radius:var(--r); padding:10px 14px; font-size:.86rem; margin-bottom:14px; display:none; }
+    .divider { display:flex; align-items:center; gap:12px; margin:20px 0; color:var(--text-l); font-size:.8rem; }
+    .divider::before,.divider::after { content:''; flex:1; height:1px; background:var(--border); }
+    .btn-google { width:100%; padding:12px 16px; border-radius:var(--r); border:1.5px solid var(--border); background:var(--bg-card); color:var(--text); font-family:var(--font); font-size:.92rem; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; transition:var(--trans); }
+    .btn-google:hover { background:var(--bg); border-color:var(--teal); box-shadow:var(--shadow-s); }
+    .btn-google img { width:20px; height:20px; }
+    .login-footer { margin-top:22px; padding-top:18px; border-top:1px solid var(--border); text-align:center; font-size:.84rem; color:var(--text-m); line-height:1.8; }
+    .login-footer a { color:var(--teal); font-weight:600; }
+    label .req { color:var(--danger); margin-left:2px; font-weight:700; }
+    .welcome-badge { display:flex; align-items:center; gap:10px; background:var(--teal-pale); border:1px solid var(--border); border-radius:var(--r-l); padding:14px 16px; margin-bottom:24px; }
+    html.dark .welcome-badge { background:rgba(20,184,166,.08); }
+    .welcome-badge .wb-icon { font-size:1.8rem; }
+    .welcome-badge p { font-size:.85rem; color:var(--text); line-height:1.4; }
+    .welcome-badge strong { color:var(--teal-d); }
+    html.dark .welcome-badge strong { color:var(--teal-l); }
+  </style>
+</head>
+<body>
+<script>if(localStorage.getItem("medisys_dark")==="true"){document.documentElement.classList.add("dark");}</script>
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <h1>Medi<span>Sys</span></h1>
+      <p>Portal del Paciente — Ingresa a tu cuenta</p>
+    </div>
+
+    <div class="welcome-badge">
+      <div class="wb-icon">🏥</div>
+      <p>Accede a tus <strong>citas, consultas y recetas</strong> médicas desde cualquier dispositivo.</p>
+    </div>
+
+    <!-- Google -->
+    <button class="btn-google" id="btnGoogle" onclick="loginGoogle()">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google"/>
+      Continuar con Google
+    </button>
+
+    <div class="divider">o ingresa con tu correo</div>
+
+    <form id="loginForm" onsubmit="handleLogin(event)" novalidate>
+      <div class="form-group">
+        <label>📧 Correo electrónico <span class="req">*</span></label>
+        <input type="email" id="email" placeholder="correo@ejemplo.com" autocomplete="email"/>
+      </div>
+      <div class="form-group">
+        <label>🔑 Contraseña <span class="req">*</span></label>
+        <div class="pw-wrap">
+          <input type="password" id="pass" placeholder="••••••••" autocomplete="current-password"/>
+          <button type="button" class="pw-eye" onclick="togglePw()" title="Mostrar/ocultar">👁</button>
+        </div>
+      </div>
+      <div class="login-err" id="loginErr"></div>
+      <button type="submit" class="btn btn-primary btn-full btn-lg" id="btnLogin" style="margin-top:4px;">
+        Ingresar al portal →
+      </button>
+    </form>
+
+    <div class="login-footer">
+      ¿No tienes cuenta? <a href="registro.html">Regístrate gratis</a><br/>
+      <a href="../index.html" style="color:var(--text-m);">← Volver al inicio</a>
+    </div>
+  </div>
+</div>
+
+<button class="dark-btn-float" id="darkBtn" onclick="toggleDarkMode()" title="Cambiar tema">🌙</button>
+
+<script type="module">
+import { auth, db, signInWithEmailAndPassword, onAuthStateChanged,
+  getDoc, doc, setDoc, createUserWithEmailAndPassword,
+  GoogleAuthProvider, signInWithPopup, toggleDark }
+  from '../js/firebase-config.js';
+
+window.toggleDarkMode = toggleDark;
+(function(){
+  if(document.documentElement.classList.contains('dark'))
+    document.getElementById('darkBtn').textContent='☀️';
+})();
+
+window.togglePw = () => {
+  const p = document.getElementById('pass');
+  p.type = p.type === 'password' ? 'text' : 'password';
+};
+
+// ── Crear admin si no existe ──────────────────────
+async function ensureAdmin() {
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, 'admin@medisys.com', 'MediSys2026#Admin');
+    await setDoc(doc(db, 'usuarios', cred.user.uid), {
+      uid: cred.user.uid, nombre: 'Administrador MediSys',
+      email: 'admin@medisys.com', rol: 'admin',
+      cedula: '1700000001', createdAt: new Date().toISOString()
+    });
+  } catch(e) { /* ya existe */ }
+}
+ensureAdmin();
+
+// ── Google login ──────────────────────────────────
+window.loginGoogle = async () => {
+  const provider = new GoogleAuthProvider();
+  const errEl = document.getElementById('loginErr');
+  errEl.style.display = 'none';
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const user   = result.user;
+    const snap   = await getDoc(doc(db, 'usuarios', user.uid));
+    if (!snap.exists()) {
+      await setDoc(doc(db, 'usuarios', user.uid), {
+        uid: user.uid, nombre: user.displayName || 'Paciente',
+        email: user.email, rol: 'paciente',
+        cedula: '', createdAt: new Date().toISOString(), googleAuth: true
+      });
+      window.location.href = 'completar-perfil.html';
+    } else {
+      const data = snap.data();
+      if (data.googleAuth && !data.cedula) { window.location.href = 'completar-perfil.html'; return; }
+      window.location.href = data.rol === 'admin' || data.rol === 'medico'
+        ? 'admin-dashboard.html' : 'paciente-dashboard.html';
+    }
+  } catch(err) {
+    if (err.code === 'auth/popup-closed-by-user') return;
+    errEl.textContent = 'Error al iniciar con Google. Intenta nuevamente.';
+    errEl.style.display = 'block';
+  }
+};
+
+// ── Email login ───────────────────────────────────
+window.handleLogin = async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  const pass  = document.getElementById('pass').value;
+  const errEl = document.getElementById('loginErr');
+  const btn   = document.getElementById('btnLogin');
+  errEl.style.display = 'none';
+  if (!email || !pass) {
+    errEl.textContent = 'Completa todos los campos.';
+    errEl.style.display = 'block'; return;
+  }
+  btn.textContent = 'Ingresando...'; btn.disabled = true;
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, pass);
+    const snap = await getDoc(doc(db, 'usuarios', cred.user.uid));
+    if (!snap.exists()) throw new Error('sin-perfil');
+    const data = snap.data();
+    // Admin detectado: redirigir pero no revelar que existe
+    if (data.rol === 'admin' || data.rol === 'medico') {
+      window.location.href = 'admin-dashboard.html'; return;
+    }
+    window.location.href = 'paciente-dashboard.html';
+  } catch(err) {
+    let msg = 'Correo o contraseña incorrectos.';
+    if (err.message === 'sin-perfil') msg = 'No se encontró una cuenta. ¿Ya te registraste?';
+    if (err.code === 'auth/too-many-requests') msg = 'Demasiados intentos. Espera unos minutos.';
+    errEl.textContent = msg; errEl.style.display = 'block';
+    btn.textContent = 'Ingresar al portal →'; btn.disabled = false;
+  }
+};
+
+// ── Redirect si ya hay sesión ─────────────────────
+onAuthStateChanged(auth, async user => {
+  if (!user) return;
+  const snap = await getDoc(doc(db, 'usuarios', user.uid));
+  if (!snap.exists()) return;
+  const data = snap.data();
+  if (data.googleAuth && !data.cedula) { window.location.href = 'completar-perfil.html'; return; }
+  window.location.href = (data.rol === 'admin' || data.rol === 'medico')
+    ? 'admin-dashboard.html' : 'paciente-dashboard.html';
+});
+</script>
+</body>
+</html>

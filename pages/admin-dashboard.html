@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediSys – Panel Admin</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<script>if(localStorage.getItem("medisys_dark")==="true"){document.documentElement.classList.add("dark");}</script>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<div class="app-layout">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <svg viewBox="0 0 40 40" fill="none"><rect x="16" y="4" width="8" height="32" rx="4" fill="#5eead4"/><rect x="4" y="16" width="32" height="8" rx="4" fill="#5eead4"/></svg>
+      <div class="sidebar-logo-txt"><h2>MediSys</h2><span>Panel Admin</span></div>
+    </div>
+    <div class="sidebar-user">
+      <div class="s-avatar">⚕️</div>
+      <div class="s-name" id="sNombre">—</div>
+      <div class="s-role">Administrador</div>
+    </div>
+    <button class="dark-sidebar-btn" onclick="toggleDarkMode()" id="darkBtn">🌙 Modo oscuro</button>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Panel</div>
+      <a class="nav-link-s active" onclick="show('dashboard',this)"><span class="nav-icon">📊</span> Dashboard</a>
+      <div class="nav-section">Gestión</div>
+      <a class="nav-link-s" onclick="show('pacientes',this)"><span class="nav-icon">👥</span> Pacientes</a>
+      <a class="nav-link-s" onclick="show('citas',this)"><span class="nav-icon">📅</span> Citas</a>
+      <a class="nav-link-s" onclick="show('consultas',this)"><span class="nav-icon">🩺</span> Consultas</a>
+      <a class="nav-link-s" onclick="show('medicos',this)"><span class="nav-icon">👨‍⚕️</span> Médicos</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="cerrarSesion()">⬅️ Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="main-header">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="hamburger-dash" onclick="openSidebar()"><span></span><span></span><span></span></button>
+        <span class="page-title-h" id="pageTitle">📊 Dashboard</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:.82rem;color:var(--text-m)" id="hNombre">—</span>
+        <a href="../index.html" style="font-size:.82rem;color:var(--teal);">← Sitio público</a>
+      </div>
+    </header>
+
+    <div class="main-content">
+
+      <!-- DASHBOARD -->
+      <section id="sec-dashboard">
+        <div class="stats-grid" id="statsGrid"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+          <div class="card"><div class="card-header"><span class="card-title">📅 Citas recientes</span></div><div id="dashCitas"></div></div>
+          <div class="card"><div class="card-header"><span class="card-title">👥 Pacientes recientes</span></div><div id="dashPacs"></div></div>
+        </div>
+      </section>
+
+      <!-- PACIENTES -->
+      <section id="sec-pacientes" class="hidden">
+        <div class="flex-between" style="margin-bottom:20px;">
+          <h2 style="font-size:1.2rem;font-weight:700;">👥 Pacientes</h2>
+        </div>
+        <div class="card">
+          <div class="search-bar">
+            <input class="search-input" id="searchPac" placeholder="🔍 Buscar por nombre o cédula..." oninput="renderPacientes()"/>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nombre</th><th>Cédula</th><th>Edad</th><th>Sangre</th><th>Correo</th><th>Acciones</th></tr></thead>
+              <tbody id="tablePac"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CITAS -->
+      <section id="sec-citas" class="hidden">
+        <div class="flex-between" style="margin-bottom:20px;">
+          <h2 style="font-size:1.2rem;font-weight:700;">📅 Citas</h2>
+          <button class="btn btn-primary" onclick="openModal('modalCita')">➕ Nueva cita</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Médico</th><th>Especialidad</th><th>Motivo</th><th>Estado</th><th></th></tr></thead>
+              <tbody id="tableCitas"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONSULTAS -->
+      <section id="sec-consultas" class="hidden">
+        <div class="flex-between" style="margin-bottom:20px;">
+          <h2 style="font-size:1.2rem;font-weight:700;">🩺 Consultas</h2>
+          <button class="btn btn-primary" onclick="openModal('modalConsulta')">➕ Nueva consulta</button>
+        </div>
+        <div class="card">
+          <div class="search-bar">
+            <input class="search-input" id="searchCons" placeholder="🔍 Buscar por paciente..." oninput="renderConsultas()"/>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Paciente</th><th>Médico</th><th>Diagnóstico</th><th>Acciones</th></tr></thead>
+              <tbody id="tableCons"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MÉDICOS -->
+      <section id="sec-medicos" class="hidden">
+        <h2 style="font-size:1.2rem;font-weight:700;margin-bottom:20px;">👨‍⚕️ Directorio de Médicos</h2>
+        <div class="search-bar">
+          <input class="search-input" id="searchMed" placeholder="🔍 Buscar médico..." oninput="renderMedicosAdmin()"/>
+          <select id="filtroEsp" class="search-input" style="max-width:200px;" onchange="renderMedicosAdmin()">
+            <option value="">Todas las especialidades</option>
+          </select>
+        </div>
+        <div class="doctors-grid" id="medicosGridAdmin"></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal Nueva Cita -->
+<div class="modal-bg" id="modalCita">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">📅 Nueva Cita</span>
+      <button class="modal-close" onclick="closeModal('modalCita')">✕</button>
+    </div>
+    <form id="formCita" onsubmit="guardarCita(event)" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label>👤 Paciente *</label><select id="cPac"><option value="">Seleccione...</option></select><div class="form-err" id="eCPac">Seleccione un paciente.</div></div>
+        <div class="form-group"><label>🩺 Médico *</label><select id="cMed"><option value="">Seleccione...</option></select><div class="form-err" id="eCMed">Seleccione un médico.</div></div>
+        <div class="form-group"><label>📆 Fecha *</label><input type="date" id="cFecha" onclick="this.showPicker()" style="cursor:pointer;"/><div class="form-err" id="eCFecha">Seleccione una fecha.</div></div>
+        <div class="form-group"><label>🕐 Hora *</label><input type="time" id="cHora"/><div class="form-err" id="eCHora">Ingrese la hora.</div></div>
+        <div class="form-group"><label>🏷️ Estado</label><select id="cEstado"><option>Programada</option><option>Confirmada</option><option>Completada</option><option>Cancelada</option></select></div>
+        <div class="form-group full"><label>📝 Motivo *</label><input id="cMotivo" maxlength="200" placeholder="Motivo de la cita..."/><div class="form-err" id="eCMotivo">Ingrese el motivo.</div></div>
+      </div>
+      <input type="hidden" id="cId"/>
+      <div style="display:flex;gap:10px;margin-top:4px;">
+        <button type="submit" class="btn btn-primary w-full">💾 Guardar cita</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modalCita')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Nueva Consulta -->
+<div class="modal-bg" id="modalConsulta">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <span class="modal-title">🩺 Nueva Consulta</span>
+      <button class="modal-close" onclick="closeModal('modalConsulta')">✕</button>
+    </div>
+    <form id="formCons" onsubmit="guardarConsulta(event)" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label>👤 Paciente *</label><select id="coPac"><option value="">Seleccione...</option></select><div class="form-err" id="eCoPac">Seleccione un paciente.</div></div>
+        <div class="form-group"><label>🩺 Médico *</label><select id="coMed"><option value="">Seleccione...</option></select><div class="form-err" id="eCoMed">Seleccione un médico.</div></div>
+        <div class="form-group"><label>📆 Fecha *</label><input type="date" id="coFecha" onclick="this.showPicker()" style="cursor:pointer;"/></div>
+        <div class="form-group full"><label>📝 Motivo de consulta *</label><input id="coMotivo" maxlength="200" placeholder="Motivo de la consulta..."/><div class="form-err" id="eCoMotivo">Ingrese el motivo.</div></div>
+        <div class="form-group full"><label>🏥 Diagnóstico *</label><textarea id="coDiag" maxlength="500"></textarea><div class="form-err" id="eCoDiag">Ingrese el diagnóstico.</div></div>
+        <div class="form-group full"><label>📋 Tratamiento</label><textarea id="coTrat" maxlength="500"></textarea></div>
+        <div class="form-group full"><label>💊 Medicamentos <small style="font-weight:400;color:var(--text-m)">(uno por línea)</small></label><textarea id="coMeds" maxlength="800" placeholder="Ej: Amoxicilina 500mg – 1 cápsula cada 8h por 7 días"></textarea></div>
+        <div class="form-group full"><label>💬 Observaciones</label><textarea id="coObs" maxlength="400"></textarea></div>
+      </div>
+      <input type="hidden" id="coId"/>
+      <div style="display:flex;gap:10px;margin-top:4px;">
+        <button type="submit" class="btn btn-primary w-full">💾 Guardar y generar PDF</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modalConsulta')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { auth, db, onAuthStateChanged, signOut, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc,
+  doc, collection, query, where, orderBy, serverTimestamp,
+  MEDICOS, ESPECIALIDADES, sanitize, toggleDark }
+  from '../js/firebase-config.js';
+
+window.toggleDarkMode = () => {
+  toggleDark();
+  const btn = document.getElementById('darkBtn');
+  if(btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️ Modo claro' : '🌙 Modo oscuro';
+};
+
+let session=null, allPacientes=[], allCitas=[], allConsultas=[];
+
+onAuthStateChanged(auth, async user=>{
+  if(!user){window.location.href='login.html';return;}
+  const snap=await getDoc(doc(db,'usuarios',user.uid));
+  if(!snap.exists()){window.location.href='login.html';return;}
+  session={uid:user.uid,...snap.data()};
+  if(session.rol!=='admin'&&session.rol!=='medico'){window.location.href='paciente-dashboard.html';return;}
+  document.getElementById('sNombre').textContent=session.nombre;
+  document.getElementById('hNombre').textContent=session.nombre;
+  const btn=document.getElementById('darkBtn');
+  btn.textContent = document.documentElement.classList.contains('dark') ? '☀️ Modo claro' : '🌙 Modo oscuro';
+
+  // Llenar filtro especialidades
+  const sel=document.getElementById('filtroEsp');
+  ESPECIALIDADES.forEach(e=>{const o=document.createElement('option');o.value=e;o.textContent=e;sel.appendChild(o);});
+
+  await loadAll();
+  renderDashboard();
+});
+
+window.cerrarSesion=()=>{signOut(auth).then(()=>window.location.href='login.html');};
+window.openSidebar=()=>{document.getElementById('sidebar').classList.add('open');document.getElementById('sidebarOverlay').classList.add('show');};
+window.closeSidebar=()=>{document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('show');};
+
+const titles={dashboard:'📊 Dashboard',pacientes:'👥 Pacientes',citas:'📅 Citas',consultas:'🩺 Consultas',medicos:'👨‍⚕️ Médicos'};
+window.show=async(name,el)=>{
+  document.querySelectorAll('[id^="sec-"]').forEach(s=>s.classList.add('hidden'));
+  document.getElementById('sec-'+name).classList.remove('hidden');
+  document.querySelectorAll('.nav-link-s').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.getElementById('pageTitle').textContent=titles[name]||name;
+  closeSidebar();
+  await loadAll();
+  if(name==='pacientes') renderPacientes();
+  if(name==='citas')     renderCitas();
+  if(name==='consultas') renderConsultas();
+  if(name==='medicos')   renderMedicosAdmin();
+};
+
+async function loadAll(){
+  const pSnap=await getDocs(collection(db,'usuarios'));
+  allPacientes=pSnap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.rol==='paciente');
+  const cSnap=await getDocs(query(collection(db,'citas'),orderBy('fecha','desc')));
+  allCitas=cSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const coSnap=await getDocs(query(collection(db,'consultas'),orderBy('fecha','desc')));
+  allConsultas=coSnap.docs.map(d=>({id:d.id,...d.data()}));
+}
+
+function renderDashboard(){
+  const hoy=new Date().toISOString().split('T')[0];
+  const prox=allCitas.filter(c=>c.fecha>=hoy&&c.estado!=='Cancelada');
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="stat-card"><div class="stat-ico ico-teal">👥</div><div><div class="s-num">${allPacientes.length}</div><div class="s-lbl">Pacientes</div></div></div>
+    <div class="stat-card"><div class="stat-ico ico-blue">🩺</div><div><div class="s-num">${allConsultas.length}</div><div class="s-lbl">Consultas</div></div></div>
+    <div class="stat-card"><div class="stat-ico ico-green">📅</div><div><div class="s-num">${prox.length}</div><div class="s-lbl">Citas próximas</div></div></div>
+    <div class="stat-card"><div class="stat-ico ico-amber">👨‍⚕️</div><div><div class="s-num">55</div><div class="s-lbl">Médicos</div></div></div>`;
+  document.getElementById('dashCitas').innerHTML=prox.slice(0,4).map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)"><div><strong>${c.pacienteNombre||'—'}</strong><br><small class="text-muted">${c.motivoCita||'—'}</small></div><span class="badge badge-blue">${c.fecha}</span></div>`).join('')||'<p class="text-muted text-center" style="padding:16px">Sin citas próximas</p>';
+  document.getElementById('dashPacs').innerHTML=allPacientes.slice(0,4).map(p=>`<div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)"><div style="width:32px;height:32px;border-radius:50%;background:var(--teal-pale);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--teal-d);flex-shrink:0">${(p.nombre||'P')[0]}</div><div><strong>${p.nombre}</strong><br><small class="text-muted">${p.cedula}</small></div><span class="badge badge-teal" style="margin-left:auto">${p.sangre||'—'}</span></div>`).join('');
+}
+
+function calcEdad(fn){if(!fn)return'—';const h=new Date(),n=new Date(fn);let e=h.getFullYear()-n.getFullYear();if(h<new Date(h.getFullYear(),n.getMonth(),n.getDate()))e--;return e;}
+
+window.renderPacientes=()=>{
+  const q=(document.getElementById('searchPac')?.value||'').toLowerCase();
+  const list=allPacientes.filter(p=>p.nombre?.toLowerCase().includes(q)||p.cedula?.includes(q));
+  document.getElementById('tablePac').innerHTML=list.length===0
+    ?'<tr><td colspan="6" class="text-center text-muted" style="padding:24px">Sin pacientes</td></tr>'
+    :list.map(p=>`<tr><td><strong>${p.nombre}</strong></td><td>${p.cedula}</td><td>${calcEdad(p.fechaNac)} años</td><td><span class="badge badge-teal">${p.sangre||'—'}</span></td><td>${p.email||'—'}</td><td><button class="btn btn-sm btn-primary" onclick="newConsForPac('${p.id}')">🩺 Consulta</button></td></tr>`).join('');
+};
+
+window.renderCitas=()=>{
+  const ec={'Programada':'badge-blue','Confirmada':'badge-green','Completada':'badge-teal','Cancelada':'badge-red'};
+  document.getElementById('tableCitas').innerHTML=allCitas.length===0
+    ?'<tr><td colspan="8" class="text-center text-muted" style="padding:24px">Sin citas</td></tr>'
+    :allCitas.map(c=>`<tr><td>${c.fecha}</td><td>🕐${c.hora||'—'}</td><td>${c.pacienteNombre||'—'}</td><td>${c.medicoNombre||'—'}</td><td><span class="badge badge-teal">${c.especialidad||'—'}</span></td><td>${c.motivoCita||'—'}</td><td><span class="badge ${ec[c.estado]||'badge-blue'}">${c.estado}</span></td><td style="display:flex;gap:5px"><button class="btn btn-sm btn-danger" onclick="eliminarCita('${c.id}')">🗑️</button></td></tr>`).join('');
+};
+
+window.renderConsultas=()=>{
+  const q=(document.getElementById('searchCons')?.value||'').toLowerCase();
+  const list=allConsultas.filter(c=>!q||(c.pacienteNombre||'').toLowerCase().includes(q));
+  document.getElementById('tableCons').innerHTML=list.length===0
+    ?'<tr><td colspan="5" class="text-center text-muted" style="padding:24px">Sin consultas</td></tr>'
+    :list.map(c=>`<tr><td>${c.fecha}</td><td>${c.pacienteNombre||'—'}</td><td>${c.medicoNombre||'—'}</td><td>${(c.diagnostico||'').substring(0,45)}…</td><td><button class="btn btn-sm btn-success" onclick="genPDF('${c.id}')">📄 PDF</button></td></tr>`).join('');
+};
+
+window.renderMedicosAdmin=()=>{
+  const q=(document.getElementById('searchMed')?.value||'').toLowerCase();
+  const esp=document.getElementById('filtroEsp')?.value||'';
+  const list=MEDICOS.filter(m=>(!esp||m.especialidad===esp)&&(!q||m.nombre.toLowerCase().includes(q)));
+  document.getElementById('medicosGridAdmin').innerHTML=list.map(m=>`
+    <div class="doctor-card">
+      <div class="doctor-card-img"><img src="${m.avatar}" alt="${m.nombre}" onerror="this.src='https://randomuser.me/api/portraits/men/50.jpg'"/><span class="doctor-esp-badge">${m.especialidad}</span></div>
+      <div class="doctor-card-body">
+        <div class="doctor-name">${m.nombre}</div>
+        <div class="doctor-info">🏆 ${m.experiencia} de experiencia</div>
+        <div class="doctor-info">🪪 ${m.cedula}</div>
+      </div>
+    </div>`).join('');
+};
+
+// Formulario cita
+window.openModal=async(id)=>{
+  if(id==='modalCita'||id==='modalConsulta'){
+    const pacs=allPacientes;
+    ['cPac','coPac'].forEach(sel=>{
+      const el=document.getElementById(sel);
+      if(!el)return;
+      el.innerHTML='<option value="">Seleccione...</option>'+pacs.map(p=>`<option value="${p.id}">${p.nombre}</option>`).join('');
+    });
+    ['cMed','coMed'].forEach(sel=>{
+      const el=document.getElementById(sel);
+      if(!el)return;
+      el.innerHTML='<option value="">Seleccione...</option>'+MEDICOS.map(m=>`<option value="${m.id}">${m.nombre} – ${m.especialidad}</option>`).join('');
+    });
+    if(id==='modalCita'){document.getElementById('cFecha').value=new Date().toISOString().split('T')[0];}
+    if(id==='modalConsulta'){document.getElementById('coFecha').value=new Date().toISOString().split('T')[0];}
+  }
+  document.getElementById(id).classList.add('open');
+};
+window.closeModal=(id)=>document.getElementById(id).classList.remove('open');
+document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+function setErr(id,show){const el=document.getElementById(id);if(el){if(show)el.classList.add('show');else el.classList.remove('show');}}
+
+window.guardarCita=async(e)=>{
+  e.preventDefault();
+  let ok=true;
+  const pacId=document.getElementById('cPac').value;
+  const medId=document.getElementById('cMed').value;
+  const fecha=document.getElementById('cFecha').value;
+  const hora =document.getElementById('cHora').value;
+  const motivo=document.getElementById('cMotivo').value.trim();
+  if(!pacId){setErr('eCPac',true);ok=false;}else setErr('eCPac',false);
+  if(!medId){setErr('eCMed',true);ok=false;}else setErr('eCMed',false);
+  if(!fecha){setErr('eCFecha',true);ok=false;}else setErr('eCFecha',false);
+  if(!hora){setErr('eCHora',true);ok=false;}else setErr('eCHora',false);
+  if(!motivo){setErr('eCMotivo',true);ok=false;}else setErr('eCMotivo',false);
+  if(!ok)return;
+  const pac=allPacientes.find(p=>p.id===pacId);
+  const med=MEDICOS.find(m=>m.id===medId);
+  await addDoc(collection(db,'citas'),{
+    pacienteId:pacId,pacienteNombre:pac?.nombre||'—',
+    medicoId:medId,medicoNombre:med?.nombre||'—',
+    especialidad:med?.especialidad||'—',
+    fecha,hora,motivoCita:sanitize(motivo),
+    estado:document.getElementById('cEstado').value,
+    creadoEn:new Date().toISOString()
+  });
+  closeModal('modalCita');await loadAll();renderCitas();renderDashboard();
+};
+
+window.eliminarCita=async(id)=>{
+  if(confirm('¿Eliminar esta cita?')){await deleteDoc(doc(db,'citas',id));await loadAll();renderCitas();renderDashboard();}
+};
+
+window.guardarConsulta=async(e)=>{
+  e.preventDefault();
+  let ok=true;
+  const pacId=document.getElementById('coPac').value;
+  const medId=document.getElementById('coMed').value;
+  const motivo=document.getElementById('coMotivo').value.trim();
+  const diag  =document.getElementById('coDiag').value.trim();
+  if(!pacId){setErr('eCoPac',true);ok=false;}else setErr('eCoPac',false);
+  if(!medId){setErr('eCoMed',true);ok=false;}else setErr('eCoMed',false);
+  if(!motivo){setErr('eCoMotivo',true);ok=false;}else setErr('eCoMotivo',false);
+  if(!diag){setErr('eCoDiag',true);ok=false;}else setErr('eCoDiag',false);
+  if(!ok)return;
+  const pac=allPacientes.find(p=>p.id===pacId);
+  const med=MEDICOS.find(m=>m.id===medId);
+  const fecha=document.getElementById('coFecha').value;
+  const ref=await addDoc(collection(db,'consultas'),{
+    pacienteId:pacId,pacienteNombre:pac?.nombre||'—',pacienteCedula:pac?.cedula||'—',
+    medicoId:medId,medicoNombre:med?.nombre||'—',especialidadMedico:med?.especialidad||'—',
+    fecha,motivo:sanitize(motivo),diagnostico:sanitize(diag),
+    tratamiento:sanitize(document.getElementById('coTrat').value),
+    medicamentos:sanitize(document.getElementById('coMeds').value),
+    observaciones:sanitize(document.getElementById('coObs').value),
+    creadoEn:new Date().toISOString()
+  });
+  closeModal('modalConsulta');await loadAll();renderConsultas();renderDashboard();
+  genPDF(ref.id);
+};
+
+window.newConsForPac=async(pacId)=>{
+  await openModal('modalConsulta');
+  document.getElementById('coPac').value=pacId;
+};
+
+window.genPDF=async(id)=>{
+  const c=allConsultas.find(x=>x.id===id)||allConsultas[0]; if(!c)return;
+  const {jsPDF}=window.jspdf; const pdf=new jsPDF();
+  pdf.setFillColor(10,37,64);pdf.rect(0,0,210,38,'F');
+  pdf.setTextColor(255,255,255);pdf.setFontSize(18);pdf.setFont('helvetica','bold');pdf.text('MediSys',14,16);
+  pdf.setFontSize(10);pdf.setFont('helvetica','normal');pdf.text('Sistema de Gestión Clínica',14,23);
+  pdf.setFontSize(12);pdf.setFont('helvetica','bold');pdf.text('RECETA MÉDICA',105,31,{align:'center'});
+  pdf.setTextColor(10,37,64);pdf.setFontSize(11);pdf.setFont('helvetica','bold');pdf.text(c.medicoNombre||'Médico',14,50);
+  pdf.setTextColor(100,100,100);pdf.setFontSize(9);pdf.setFont('helvetica','normal');
+  pdf.text(c.especialidadMedico||'',14,56);pdf.text('Fecha: '+c.fecha,150,50);
+  pdf.setDrawColor(20,184,166);pdf.setLineWidth(.8);pdf.line(14,62,196,62);
+  pdf.setTextColor(10,37,64);pdf.setFontSize(10);pdf.setFont('helvetica','bold');pdf.text('DATOS DEL PACIENTE',14,72);
+  pdf.setTextColor(60,60,60);pdf.setFont('helvetica','normal');pdf.setFontSize(9);
+  pdf.text('Nombre: '+(c.pacienteNombre||'—'),14,80);pdf.text('Cédula: '+(c.pacienteCedula||'—'),14,87);
+  pdf.line(14,94,196,94);
+  pdf.setTextColor(10,37,64);pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.text('DIAGNÓSTICO',14,103);
+  pdf.setTextColor(60,60,60);pdf.setFont('helvetica','normal');pdf.setFontSize(9);
+  const dl=pdf.splitTextToSize(c.diagnostico||'—',180);pdf.text(dl,14,111);let y=111+dl.length*6;
+  pdf.setTextColor(10,37,64);pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.text('MEDICAMENTOS',14,y+8);y+=16;
+  pdf.setTextColor(60,60,60);pdf.setFont('helvetica','normal');pdf.setFontSize(9);
+  (c.medicamentos||'—').split('\n').forEach(m=>{if(m.trim()){pdf.text('• '+m.trim(),18,y);y+=7;}});
+  if(c.tratamiento){pdf.setTextColor(10,37,64);pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.text('INDICACIONES',14,y+6);y+=14;pdf.setTextColor(60,60,60);pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.text(pdf.splitTextToSize(c.tratamiento,180),14,y);y+=10;}
+  pdf.setDrawColor(20,184,166);pdf.line(14,y+14,196,y+14);
+  pdf.setTextColor(100,100,100);pdf.setFontSize(8);pdf.text('Generado electrónicamente por MediSys.',14,y+22);
+  pdf.setFillColor(10,37,64);pdf.rect(0,282,210,15,'F');pdf.setTextColor(255,255,255);pdf.setFontSize(8);
+  pdf.text('MediSys – Quito, Ecuador',105,291,{align:'center'});
+  pdf.save('Receta_'+(c.pacienteNombre||'Paciente')+'_'+c.fecha+'.pdf');
+};
+</script>
+</body>
+</html>

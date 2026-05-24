@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediSys – Registro de Paciente</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    body { background:var(--navy); display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px; }
+    .reg-wrap { width:100%; max-width:540px; }
+    .reg-card { background:var(--bg-card); border-radius:var(--r-xl); padding:36px 32px; box-shadow:var(--shadow-xl); border:1px solid var(--border); }
+    .reg-logo { text-align:center; margin-bottom:24px; }
+    .reg-logo h1 { font-family:var(--font-d); font-size:1.7rem; color:var(--navy); }
+    html.dark .reg-logo h1 { color:var(--teal-l); }
+    .reg-logo h1 span { color:var(--teal); }
+    .reg-logo p { color:var(--text-m); font-size:.86rem; margin-top:4px; }
+    .pw-wrap { position:relative; }
+    .pw-wrap input { padding-right:44px; }
+    .pw-eye { position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:.95rem; cursor:pointer; opacity:.5; }
+    .pw-eye:hover { opacity:1; }
+    .reg-footer { margin-top:18px; text-align:center; font-size:.82rem; color:var(--text-m); }
+    .reg-footer a { color:var(--teal); font-weight:600; }
+    .req { color:var(--danger); margin-left:2px; font-weight:700; }
+    .req-note { font-size:.78rem; color:var(--text-m); margin-bottom:16px; }
+  </style>
+</head>
+<body>
+<script>if(localStorage.getItem("medisys_dark")==="true"){document.documentElement.classList.add("dark");}</script>
+<div class="reg-wrap">
+  <div class="reg-card">
+    <div class="reg-logo">
+      <h1>Medi<span>Sys</span></h1>
+      <p>Crea tu cuenta de paciente</p>
+    </div>
+
+    <p class="req-note">Los campos marcados con <span style="color:var(--danger);font-weight:700;">*</span> son obligatorios.</p>
+    <form id="regForm" onsubmit="handleRegister(event)" novalidate>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>👤 Nombre completo <span class="req">*</span></label>
+          <input id="nombre" maxlength="80" placeholder="Ej: Juan Pérez García"/>
+          <div class="form-err" id="eNombre">Solo letras, mínimo 3 caracteres.</div>
+        </div>
+        <div class="form-group">
+          <label>🪪 Cédula ecuatoriana <span class="req">*</span></label>
+          <input id="cedula" maxlength="10" inputmode="numeric" placeholder="10 dígitos"
+            oninput="this.value=this.value.replace(/\D/g,'')"/>
+          <div class="form-err" id="eCedula">Cédula inválida.</div>
+        </div>
+        <div class="form-group">
+          <label>🎂 Fecha de nacimiento <span class="req">*</span></label>
+          <input type="date" id="fechaNac" onclick="this.showPicker()" style="cursor:pointer;"/>
+          <div class="form-err" id="eFecha">Seleccione una fecha válida.</div>
+        </div>
+        <div class="form-group">
+          <label>⚧ Sexo <span class="req">*</span></label>
+          <select id="sexo">
+            <option value="">Seleccione...</option>
+            <option>Masculino</option><option>Femenino</option><option>Otro</option>
+          </select>
+          <div class="form-err" id="eSexo">Seleccione una opción.</div>
+        </div>
+        <div class="form-group">
+          <label>🩸 Tipo de sangre</label>
+          <select id="sangre">
+            <option value="">Seleccione...</option>
+            <option>O+</option><option>O-</option><option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>📞 Teléfono</label>
+          <input id="telefono" maxlength="15" inputmode="tel" placeholder="0991234567"
+            oninput="this.value=this.value.replace(/[^0-9\+\-\s]/g,'')"/>
+        </div>
+        <div class="form-group full">
+          <label>📧 Correo electrónico <span class="req">*</span></label>
+          <input type="email" id="email" maxlength="100" placeholder="correo@ejemplo.com"/>
+          <div class="form-err" id="eEmail">Ingrese un correo válido.</div>
+        </div>
+        <div class="form-group full">
+          <label>🔑 Contraseña <span class="req">*</span> <small style="font-weight:400;color:var(--text-m)">(mínimo 6 caracteres)</small></label>
+          <div class="pw-wrap">
+            <input type="password" id="pass" minlength="6" placeholder="Contraseña segura"/>
+            <button type="button" class="pw-eye" onclick="togglePw('pass')">👁</button>
+          </div>
+          <div class="form-err" id="ePass">Mínimo 6 caracteres.</div>
+        </div>
+        <div class="form-group full">
+          <label>🔑 Confirmar contraseña <span class="req">*</span></label>
+          <div class="pw-wrap">
+            <input type="password" id="pass2" placeholder="Repite tu contraseña"/>
+            <button type="button" class="pw-eye" onclick="togglePw('pass2')">👁</button>
+          </div>
+          <div class="form-err" id="ePass2">Las contraseñas no coinciden.</div>
+        </div>
+        <div class="form-group full">
+          <label>⚠️ Alergias conocidas</label>
+          <input id="alergias" maxlength="200" placeholder="Ej: Penicilina, o escriba 'Ninguna'"/>
+        </div>
+      </div>
+
+      <div class="login-err" id="regErr" style="display:none;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:var(--danger);border-radius:var(--r);padding:10px 14px;font-size:.86rem;margin-bottom:14px;"></div>
+
+      <div id="successBox" class="cred-box hidden">
+        <p>✅ <strong>¡Registro exitoso!</strong> Tus credenciales:</p>
+        <p>📧 <strong>Correo:</strong> <span id="credEmail">—</span></p>
+        <p>🔑 <strong>Contraseña:</strong> la que ingresaste</p>
+        <button class="btn btn-primary btn-full mt-16" onclick="window.location.href='login.html'">Ir al login →</button>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full btn-lg" id="btnReg">Crear cuenta →</button>
+    </form>
+
+    <div class="reg-footer">
+      ¿Ya tienes cuenta? <a href="login.html">Inicia sesión</a><br/>
+      <a href="../index.html" style="color:var(--text-m);margin-top:6px;display:inline-block;">← Volver al inicio</a>
+    </div>
+  </div>
+</div>
+
+<button class="dark-btn-float" id="darkBtn" onclick="toggleDarkMode()" title="Cambiar tema">🌙</button>
+
+<script type="module">
+import { auth, db, createUserWithEmailAndPassword, setDoc, doc, getDocs, collection, query, where, validarCedula, sanitize, toggleDark }
+  from '../js/firebase-config.js';
+
+window.toggleDarkMode = toggleDark;
+(function(){ if(localStorage.getItem('medisys_dark')==='true'){ document.documentElement.classList.add('dark'); const b=document.getElementById('darkBtn'); if(b) b.textContent='☀️'; } })();
+
+window.togglePw = (id) => {
+  const p = document.getElementById(id);
+  p.type = p.type === 'password' ? 'text' : 'password';
+};
+
+function soloLetras(s) { return /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s\-\.]+$/.test(s.trim()); }
+function setErr(id, show, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (show) { el.textContent = msg || el.textContent; el.classList.add('show'); }
+  else el.classList.remove('show');
+}
+function mark(id, bad) {
+  const el = document.getElementById(id);
+  if (el) { if (bad) el.classList.add('err'); else el.classList.remove('err'); }
+}
+
+window.handleRegister = async (e) => {
+  e.preventDefault();
+  let ok = true;
+
+  const nombre   = document.getElementById('nombre').value.trim();
+  const cedula   = document.getElementById('cedula').value.trim();
+  const fechaNac = document.getElementById('fechaNac').value;
+  const sexo     = document.getElementById('sexo').value;
+  const email    = document.getElementById('email').value.trim();
+  const pass     = document.getElementById('pass').value;
+  const pass2    = document.getElementById('pass2').value;
+
+  if (!nombre || nombre.length < 3 || !soloLetras(nombre)) { setErr('eNombre',true); mark('nombre',true); ok=false; } else { setErr('eNombre',false); mark('nombre',false); }
+  if (!validarCedula(cedula)) { setErr('eCedula',true,'Cédula ecuatoriana inválida.'); mark('cedula',true); ok=false; } else { setErr('eCedula',false); mark('cedula',false); }
+  if (!fechaNac || new Date(fechaNac) >= new Date()) { setErr('eFecha',true,'Fecha de nacimiento inválida.'); mark('fechaNac',true); ok=false; } else { setErr('eFecha',false); mark('fechaNac',false); }
+  if (!sexo) { setErr('eSexo',true); mark('sexo',true); ok=false; } else { setErr('eSexo',false); mark('sexo',false); }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setErr('eEmail',true); mark('email',true); ok=false; } else { setErr('eEmail',false); mark('email',false); }
+  if (!pass || pass.length < 6) { setErr('ePass',true); mark('pass',true); ok=false; } else { setErr('ePass',false); mark('pass',false); }
+  if (pass !== pass2) { setErr('ePass2',true); mark('pass2',true); ok=false; } else { setErr('ePass2',false); mark('pass2',false); }
+  if (!ok) return;
+
+  // Verificar cédula duplicada
+  const q = query(collection(db,'usuarios'), where('cedula','==',cedula));
+  const snap = await getDocs(q);
+  if (!snap.empty) { setErr('eCedula',true,'Ya existe una cuenta con esta cédula.'); mark('cedula',true); return; }
+
+  const btn = document.getElementById('btnReg');
+  btn.textContent = 'Creando cuenta...'; btn.disabled = true;
+  const errEl = document.getElementById('regErr');
+  errEl.style.display = 'none';
+
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await setDoc(doc(db,'usuarios', cred.user.uid), {
+      uid: cred.user.uid,
+      nombre: sanitize(nombre), cedula,
+      fechaNac, sexo,
+      sangre: document.getElementById('sangre').value,
+      telefono: sanitize(document.getElementById('telefono').value.trim()),
+      alergias: sanitize(document.getElementById('alergias').value.trim()) || 'Ninguna',
+      email, rol: 'paciente',
+      createdAt: new Date().toISOString()
+    });
+
+    document.getElementById('credEmail').textContent = email;
+    document.getElementById('successBox').classList.remove('hidden');
+    document.getElementById('regForm').querySelector('button[type=submit]').classList.add('hidden');
+  } catch(err) {
+    let msg = 'Error al crear la cuenta.';
+    if (err.code === 'auth/email-already-in-use') msg = 'Ese correo ya está registrado.';
+    errEl.textContent = msg; errEl.style.display = 'block';
+    btn.textContent = 'Crear cuenta →'; btn.disabled = false;
+  }
+};
+</script>
+</body>
+</html>

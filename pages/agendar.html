@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediSys – Agendar Cita</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    .agendar-wrap { max-width:780px; margin:0 auto; padding:40px 24px 60px; }
+    .agendar-card { background:var(--bg-card); border-radius:var(--r-xl); border:1px solid var(--border); box-shadow:var(--shadow-m); overflow:hidden; }
+    .agendar-header { background:var(--grad); padding:28px 32px; color:var(--white); }
+    .agendar-header h2 { font-family:var(--font-d); font-size:1.6rem; margin-bottom:4px; }
+    .agendar-header p { opacity:.8; font-size:.88rem; }
+    .agendar-body { padding:32px; }
+    .step-indicator { display:flex; margin-bottom:28px; }
+    .step { flex:1; text-align:center; position:relative; }
+    .step::after { content:''; position:absolute; top:15px; left:50%; right:-50%; height:2px; background:var(--border); z-index:0; }
+    .step:last-child::after { display:none; }
+    .step-circle { width:30px; height:30px; border-radius:50%; background:var(--border); color:var(--text-m); display:flex; align-items:center; justify-content:center; font-size:.8rem; font-weight:700; margin:0 auto 6px; position:relative; z-index:1; transition:var(--trans); }
+    .step.done .step-circle { background:var(--teal); color:var(--white); }
+    .step.active .step-circle { background:var(--navy); color:var(--white); box-shadow:0 0 0 4px rgba(20,184,166,.2); }
+    .step-lbl { font-size:.72rem; color:var(--text-m); }
+    .step.active .step-lbl { color:var(--text); font-weight:600; }
+    .med-select-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:14px; max-height:380px; overflow-y:auto; }
+    .med-select-card { border:1.5px solid var(--border); border-radius:var(--r-l); padding:14px; cursor:pointer; transition:var(--trans); background:var(--bg-card); text-align:center; }
+    .med-select-card:hover { border-color:var(--teal); background:var(--teal-pale); }
+    .med-select-card.selected { border-color:var(--teal); background:var(--teal-pale); box-shadow:0 0 0 3px rgba(20,184,166,.15); }
+    .med-select-card img { width:80px; height:80px; border-radius:50%; margin:0 auto 10px; border:3px solid var(--white); box-shadow:var(--shadow-m); object-fit:cover; object-position:top center; }
+    .med-select-card .mn { font-weight:700; font-size:.88rem; margin-bottom:3px; }
+    .med-select-card .me { font-size:.74rem; color:var(--text-m); }
+    .success-box { text-align:center; padding:40px 20px; }
+    .success-box .ico { font-size:4rem; margin-bottom:16px; }
+    .success-box h3 { font-family:var(--font-d); font-size:1.5rem; color:var(--text); margin-bottom:10px; }
+    /* User info bar when logged in */
+    .user-bar { display:flex; align-items:center; gap:12px; background:var(--teal-pale); border:1px solid var(--teal); border-radius:var(--r-l); padding:12px 16px; margin-bottom:20px; }
+    html.dark .user-bar { background:rgba(20,184,166,.1); }
+    .user-bar .u-ico { font-size:1.4rem; }
+    .user-bar .u-info { flex:1; }
+    .user-bar .u-name { font-weight:700; font-size:.9rem; color:var(--text); }
+    .user-bar .u-mail { font-size:.78rem; color:var(--text-m); }
+    /* Inline field errors */
+    .field-live-err { font-size:.74rem; color:var(--danger); margin-top:4px; display:none; }
+    .field-live-err.show { display:block; }
+  </style>
+</head>
+<body>
+<script>if(localStorage.getItem("medisys_dark")==="true"){document.documentElement.classList.add("dark");}</script>
+
+<!-- Navbar pública (se oculta si está logueado) -->
+<nav class="navbar" id="navPublic">
+  <a href="../index.html" class="navbar-brand">
+    <svg viewBox="0 0 40 40" fill="none"><rect x="16" y="4" width="8" height="32" rx="4" fill="#5eead4"/><rect x="4" y="16" width="32" height="8" rx="4" fill="#5eead4"/></svg>
+    Medi<span>Sys</span>
+  </a>
+  <div class="navbar-links">
+    <a href="../index.html" class="nav-link">Inicio</a>
+    <a href="medicos.html" class="nav-link">Médicos</a>
+    <a href="agendar.html" class="nav-link active">Agendar Cita</a>
+    <a href="login.html" class="btn-nav-outline" style="margin-left:8px">Iniciar sesión</a>
+    <a href="registro.html" class="btn-nav">Registrarse</a>
+  </div>
+  <button class="hamburger" id="hamburger" onclick="toggleMobile()"><span></span><span></span><span></span></button>
+</nav>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="../index.html" class="nav-link">🏠 Inicio</a>
+  <a href="medicos.html" class="nav-link">👨‍⚕️ Médicos</a>
+  <a href="agendar.html" class="nav-link">📅 Agendar Cita</a>
+  <a href="login.html" class="nav-link">🔐 Iniciar sesión</a>
+  <a href="registro.html" class="nav-link">✏️ Registrarse</a>
+</div>
+
+<!-- Mini navbar si está logueado -->
+<nav class="navbar hidden" id="navAuth" style="justify-content:space-between;">
+  <a href="../index.html" class="navbar-brand">
+    <svg viewBox="0 0 40 40" fill="none"><rect x="16" y="4" width="8" height="32" rx="4" fill="#5eead4"/><rect x="4" y="16" width="32" height="8" rx="4" fill="#5eead4"/></svg>
+    Medi<span>Sys</span>
+  </a>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span id="navUserName" style="color:rgba(255,255,255,.8);font-size:.88rem;"></span>
+    <a href="paciente-dashboard.html" class="btn-nav-outline">← Mi portal</a>
+  </div>
+</nav>
+
+<div class="agendar-wrap">
+  <div class="agendar-card">
+    <div class="agendar-header">
+      <h2>📅 Agendar tu cita</h2>
+      <p id="headerSub">Selecciona especialidad, médico, fecha y hora</p>
+    </div>
+    <div class="agendar-body">
+
+      <!-- Steps — 3 pasos si está logueado, 4 si no -->
+      <div class="step-indicator" id="stepIndicator">
+        <div class="step active" id="step1"><div class="step-circle">1</div><div class="step-lbl">Especialidad</div></div>
+        <div class="step" id="step2"><div class="step-circle">2</div><div class="step-lbl">Médico</div></div>
+        <div class="step" id="step3"><div class="step-circle">3</div><div class="step-lbl">Fecha y hora</div></div>
+        <div class="step" id="step4"><div class="step-circle">4</div><div class="step-lbl">Confirmar</div></div>
+      </div>
+
+      <!-- Paso 1 -->
+      <div id="p1">
+        <h3 style="margin-bottom:16px;font-size:1rem;">Elige una especialidad</h3>
+        <div id="espGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;"></div>
+      </div>
+
+      <!-- Paso 2 -->
+      <div id="p2" class="hidden">
+        <h3 style="margin-bottom:16px;font-size:1rem;">Selecciona tu médico</h3>
+        <div class="med-select-grid" id="medGrid"></div>
+        <div style="margin-top:18px;">
+          <button class="btn btn-secondary" onclick="goStep(1)">← Atrás</button>
+        </div>
+      </div>
+
+      <!-- Paso 3 -->
+      <div id="p3" class="hidden">
+        <h3 style="margin-bottom:16px;font-size:1rem;">Fecha y hora de la cita</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>📆 Fecha <span style="color:var(--danger);font-weight:700;">*</span></label>
+            <input type="date" id="aFecha" min="" onchange="validarFechaHora()" onclick="this.showPicker()" style="cursor:pointer;"/>
+            <div class="field-live-err" id="eAFecha">Seleccione una fecha válida.</div>
+          </div>
+          <div class="form-group">
+            <label>🕐 Hora <span style="color:var(--danger);font-weight:700;">*</span></label>
+            <select id="aHora" onchange="validarFechaHora()">
+              <option value="">Seleccione...</option>
+              <option>07:00</option><option>07:30</option><option>08:00</option><option>08:30</option>
+              <option>09:00</option><option>09:30</option><option>10:00</option><option>10:30</option>
+              <option>11:00</option><option>11:30</option><option>14:00</option><option>14:30</option>
+              <option>15:00</option><option>15:30</option><option>16:00</option><option>16:30</option>
+              <option>17:00</option>
+            </select>
+            <div class="field-live-err" id="eAHora">Seleccione una hora.</div>
+          </div>
+          <div class="form-group full">
+            <label>📝 Motivo de la consulta <span style="color:var(--danger);font-weight:700;">*</span></label>
+            <input id="aMotivo" maxlength="200" placeholder="Describa el motivo de su consulta..." oninput="validarMotivo()"/>
+            <div class="field-live-err" id="eAMotivo">Ingrese el motivo de la consulta.</div>
+          </div>
+        </div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between;">
+          <button class="btn btn-secondary" onclick="goStep(2)">← Atrás</button>
+          <button class="btn btn-primary" onclick="irPaso4()" id="btnSiguiente3">Siguiente →</button>
+        </div>
+      </div>
+
+      <!-- Paso 4: CONFIRMACIÓN -->
+      <!-- Si está logueado: solo confirmar. Si no: login/registro -->
+      <div id="p4" class="hidden">
+
+        <!-- CASO A: Usuario logueado - confirmar directamente -->
+        <div id="p4logueado">
+          <h3 style="margin-bottom:16px;font-size:1rem;">Confirma tu cita</h3>
+          <div class="user-bar">
+            <div class="u-ico">🧑‍⚕️</div>
+            <div class="u-info">
+              <div class="u-name" id="confNombre">—</div>
+              <div class="u-mail" id="confEmail">—</div>
+            </div>
+            <span class="badge badge-green">✅ Sesión activa</span>
+          </div>
+          <!-- Resumen de la cita -->
+          <div class="card" style="margin-bottom:16px;padding:18px;">
+            <div style="display:grid;gap:10px;">
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-m);font-size:.86rem;">🩺 Médico</span><strong id="resumenMed">—</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-m);font-size:.86rem;">🏥 Especialidad</span><strong id="resumenEsp">—</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-m);font-size:.86rem;">📆 Fecha</span><strong id="resumenFecha">—</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-m);font-size:.86rem;">🕐 Hora</span><strong id="resumenHora">—</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-m);font-size:.86rem;">📝 Motivo</span><strong id="resumenMotivo">—</strong></div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:10px;">
+            <button class="btn btn-secondary" onclick="goStep(3)">← Atrás</button>
+            <button class="btn btn-primary btn-lg" onclick="confirmarCitaLogueado()" id="btnConfirmarLog">✅ Confirmar cita</button>
+          </div>
+        </div>
+
+        <!-- CASO B: No está logueado - pedir login o registro -->
+        <div id="p4noLog" class="hidden">
+          <h3 style="margin-bottom:8px;font-size:1rem;">Necesitas una cuenta para continuar</h3>
+          <p style="color:var(--text-m);font-size:.85rem;margin-bottom:22px;">Para guardar tu cita y verla en tu portal personal, inicia sesión o crea una cuenta gratuita.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+            <div style="border:1.5px solid var(--teal);border-radius:var(--r-xl);padding:24px 20px;text-align:center;background:var(--teal-pale);">
+              <div style="font-size:2rem;margin-bottom:10px;">🔐</div>
+              <h4 style="font-size:.92rem;font-weight:700;margin-bottom:8px;">Ya tengo cuenta</h4>
+              <p style="font-size:.78rem;color:var(--text-m);margin-bottom:14px;">Inicia sesión para guardar tu cita automáticamente.</p>
+              <a href="login.html" class="btn btn-primary" style="width:100%;justify-content:center;">Iniciar sesión →</a>
+            </div>
+            <div style="border:1.5px solid var(--border);border-radius:var(--r-xl);padding:24px 20px;text-align:center;background:var(--bg-card);">
+              <div style="font-size:2rem;margin-bottom:10px;">✏️</div>
+              <h4 style="font-size:.92rem;font-weight:700;margin-bottom:8px;">Soy nuevo aquí</h4>
+              <p style="font-size:.78rem;color:var(--text-m);margin-bottom:14px;">Crea tu cuenta gratis y gestiona tu salud digital.</p>
+              <a href="registro.html" class="btn btn-secondary" style="width:100%;justify-content:center;">Registrarme →</a>
+            </div>
+          </div>
+          <div style="text-align:center;">
+            <button class="btn btn-secondary" onclick="goStep(3)">← Atrás</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Éxito -->
+      <div id="pSuccess" class="hidden success-box">
+        <div class="ico">🎉</div>
+        <h3>¡Cita agendada!</h3>
+        <p style="color:var(--text-m);margin-bottom:24px;" id="successMsg">Tu cita ha sido registrada correctamente.</p>
+        <a href="paciente-dashboard.html" class="btn btn-primary btn-lg">Ver mi portal →</a>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<button class="dark-btn-float" id="darkBtn" onclick="toggleDarkMode()" title="Cambiar tema">🌙</button>
+<footer class="footer"><div class="footer-brand">Medi<span>Sys</span></div><div class="footer-copy">© 2026 MediSys · Quito, Ecuador</div></footer>
+
+<script type="module">
+import { auth, db, MEDICOS, ESPECIALIDADES, addDoc, collection,
+  onAuthStateChanged, getDoc, doc, validarCedula, sanitize, toggleDark }
+  from '../js/firebase-config.js';
+import { serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+window.toggleDarkMode = () => {
+  const isDark = document.documentElement.classList.toggle('dark');
+  localStorage.setItem('medisys_dark', isDark);
+  const btn = document.getElementById('darkBtn');
+  if(btn) btn.textContent = isDark ? '☀️' : '🌙';
+};
+(function(){
+  if(localStorage.getItem('medisys_dark')==='true'){
+    document.documentElement.classList.add('dark');
+    const btn=document.getElementById('darkBtn');
+    if(btn) btn.textContent='☀️';
+  }
+})();
+window.toggleMobile=()=>{ document.getElementById('hamburger').classList.toggle('open'); document.getElementById('mobileMenu').classList.toggle('open'); };
+
+const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+document.getElementById('aFecha').min = tomorrow.toISOString().split('T')[0];
+
+const params = new URLSearchParams(window.location.search);
+const preselMedId = params.get('medico');
+
+let selEsp='', selMed=null, currentUser=null, currentUserData=null;
+
+// ── Detectar sesión ───────────────────────────────
+onAuthStateChanged(auth, async user => {
+  if (user) {
+    const snap = await getDoc(doc(db,'usuarios',user.uid));
+    if (snap.exists()) {
+      currentUser = user;
+      currentUserData = snap.data();
+      // Mostrar navbar de usuario logueado
+      document.getElementById('navPublic').classList.add('hidden');
+      document.getElementById('navAuth').classList.remove('hidden');
+      document.getElementById('navUserName').textContent = currentUserData.nombre;
+      // Actualizar paso 4 header
+      document.getElementById('headerSub').textContent =
+        'Hola ' + (currentUserData.nombre?.split(' ')[0]||'') + ' – elige médico, fecha y confirma';
+    }
+  }
+});
+
+// ── Especialidades ────────────────────────────────
+const espGrid = document.getElementById('espGrid');
+const espIcons = {'Medicina General':'🩺','Cardiología':'❤️','Pediatría':'👶','Ginecología':'🌸',
+  'Traumatología':'🦴','Neurología':'🧠','Dermatología':'🔬','Oftalmología':'👁️',
+  'Gastroenterología':'🫁','Psiquiatría':'🧘','Cirugía General':'🏥'};
+
+ESPECIALIDADES.forEach(esp=>{
+  const div=document.createElement('div');
+  div.style.cssText='border:1.5px solid var(--border);border-radius:var(--r-l);padding:16px;text-align:center;cursor:pointer;transition:all .22s;background:var(--bg-card);';
+  div.innerHTML=`<div style="font-size:2rem;margin-bottom:8px;">${espIcons[esp]||'🏥'}</div><div style="font-size:.86rem;font-weight:600;">${esp}</div>`;
+  div.onclick=()=>{
+    document.querySelectorAll('#espGrid > div').forEach(d=>{d.style.borderColor='var(--border)';d.style.background='var(--bg-card)';});
+    div.style.borderColor='var(--teal)'; div.style.background='var(--teal-pale)';
+    selEsp=esp; renderMedicos(); goStep(2);
+  };
+  if(preselMedId){ const m=MEDICOS.find(x=>x.id===preselMedId); if(m&&m.especialidad===esp){ setTimeout(()=>div.click(),150); } }
+  espGrid.appendChild(div);
+});
+
+function renderMedicos(){
+  const grid=document.getElementById('medGrid');
+  const list=MEDICOS.filter(m=>m.especialidad===selEsp);
+  grid.innerHTML=list.map(m=>`
+    <div class="med-select-card${m.id===preselMedId?' selected':''}" id="mcard_${m.id}" onclick="selectMed('${m.id}')">
+      <img src="${m.avatar}" alt="${m.nombre}" onerror="this.src='https://randomuser.me/api/portraits/men/50.jpg'"/>
+      <div class="mn">${m.nombre}</div>
+      <div class="me">🏆 ${m.experiencia} de experiencia</div>
+    </div>`).join('');
+  if(preselMedId){ setTimeout(()=>selectMed(preselMedId),200); }
+}
+
+window.selectMed=(id)=>{
+  document.querySelectorAll('.med-select-card').forEach(c=>c.classList.remove('selected'));
+  const el=document.getElementById('mcard_'+id); if(el)el.classList.add('selected');
+  selMed=MEDICOS.find(m=>m.id===id);
+  setTimeout(()=>goStep(3), 180);
+};
+
+// ── Validaciones en tiempo real ───────────────────
+window.validarFechaHora=()=>{
+  const f=document.getElementById('aFecha').value;
+  const eF=document.getElementById('eAFecha');
+  if(f){ eF.classList.remove('show'); document.getElementById('aFecha').classList.remove('err'); }
+  const h=document.getElementById('aHora').value;
+  const eH=document.getElementById('eAHora');
+  if(h){ eH.classList.remove('show'); document.getElementById('aHora').classList.remove('err'); }
+};
+
+window.validarMotivo=()=>{
+  const m=document.getElementById('aMotivo').value.trim();
+  const eM=document.getElementById('eAMotivo');
+  if(m.length>0){ eM.classList.remove('show'); document.getElementById('aMotivo').classList.remove('err'); }
+};
+
+window.irPaso4=()=>{
+  // Validar paso 3
+  let ok=true;
+  const f=document.getElementById('aFecha').value;
+  const h=document.getElementById('aHora').value;
+  const m=document.getElementById('aMotivo').value.trim();
+  if(!f){ document.getElementById('eAFecha').classList.add('show'); document.getElementById('aFecha').classList.add('err'); ok=false; }
+  if(!h){ document.getElementById('eAHora').classList.add('show'); document.getElementById('aHora').classList.add('err'); ok=false; }
+  if(!m){ document.getElementById('eAMotivo').classList.add('show'); document.getElementById('aMotivo').classList.add('err'); ok=false; }
+  if(!ok) return;
+
+  goStep(4);
+
+  if(currentUser && currentUserData) {
+    // Usuario logueado: mostrar confirmación directa
+    document.getElementById('p4logueado').classList.remove('hidden');
+    document.getElementById('p4noLog').classList.add('hidden');
+    document.getElementById('confNombre').textContent = currentUserData.nombre;
+    document.getElementById('confEmail').textContent  = currentUserData.email;
+    document.getElementById('resumenMed').textContent    = selMed?.nombre||'—';
+    document.getElementById('resumenEsp').textContent    = selMed?.especialidad||'—';
+    document.getElementById('resumenFecha').textContent  = f;
+    document.getElementById('resumenHora').textContent   = h;
+    document.getElementById('resumenMotivo').textContent = m;
+  } else {
+    // No logueado: pedir login o registro
+    document.getElementById('p4logueado').classList.add('hidden');
+    document.getElementById('p4noLog').classList.remove('hidden');
+  }
+};
+
+window.confirmarCitaLogueado=async()=>{
+  const btn=document.getElementById('btnConfirmarLog');
+  btn.textContent='Guardando...'; btn.disabled=true;
+  try{
+    await addDoc(collection(db,'citas'),{
+      pacienteId:   currentUser.uid,
+      pacienteNombre: currentUserData.nombre,
+      pacienteCedula: currentUserData.cedula||'',
+      medicoId:     selMed.id,
+      medicoNombre: selMed.nombre,
+      especialidad: selMed.especialidad,
+      fecha:        document.getElementById('aFecha').value,
+      hora:         document.getElementById('aHora').value,
+      motivoCita:   sanitize(document.getElementById('aMotivo').value),
+      estado:       'Confirmada',
+      creadoEn:     new Date().toISOString()
+    });
+    [1,2,3,4].forEach(i=>document.getElementById('p'+i)?.classList.add('hidden'));
+    document.getElementById('pSuccess').classList.remove('hidden');
+    document.getElementById('successMsg').textContent =
+      `Tu cita con ${selMed.nombre} el ${document.getElementById('aFecha').value} a las ${document.getElementById('aHora').value} ha sido confirmada.`;
+  }catch(e){
+    console.error(e);
+    btn.textContent='✅ Confirmar cita'; btn.disabled=false;
+    alert('Error al guardar. Verifica tu conexión.');
+  }
+};
+
+window.goStep=(n)=>{
+  [1,2,3,4].forEach(i=>{
+    document.getElementById('p'+i)?.classList.add('hidden');
+    document.getElementById('step'+i)?.classList.remove('active','done');
+  });
+  document.getElementById('p'+n)?.classList.remove('hidden');
+  document.getElementById('step'+n)?.classList.add('active');
+  for(let i=1;i<n;i++) document.getElementById('step'+i)?.classList.add('done');
+  currentStep=n;
+  if(n===2&&selEsp) renderMedicos();
+};
+let currentStep=1;
+
+if(preselMedId){ setTimeout(()=>{ if(selMed&&selEsp) goStep(3); },300); }
+</script>
+</body>
+</html>

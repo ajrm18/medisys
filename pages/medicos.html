@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediSys – Nuestros Médicos</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<script>if(localStorage.getItem("medisys_dark")==="true"){document.documentElement.classList.add("dark");}</script>
+<nav class="navbar">
+  <a href="../index.html" class="navbar-brand">
+    <svg viewBox="0 0 40 40" fill="none"><rect x="16" y="4" width="8" height="32" rx="4" fill="#5eead4"/><rect x="4" y="16" width="32" height="8" rx="4" fill="#5eead4"/></svg>
+    Medi<span>Sys</span>
+  </a>
+  <div class="navbar-links">
+    <a href="../index.html" class="nav-link">Inicio</a>
+    <a href="medicos.html" class="nav-link active">Médicos</a>
+    <a href="agendar.html" class="nav-link">Agendar Cita</a>
+    <a href="login.html" class="btn-nav-outline" style="margin-left:8px">Iniciar sesión</a>
+    <a href="registro.html" class="btn-nav">Registrarse</a>
+  </div>
+  <button class="hamburger" id="hamburger" onclick="toggleMobile()"><span></span><span></span><span></span></button>
+</nav>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="../index.html" class="nav-link">🏠 Inicio</a>
+  <a href="medicos.html" class="nav-link">👨‍⚕️ Médicos</a>
+  <a href="agendar.html" class="nav-link">📅 Agendar Cita</a>
+  <a href="login.html" class="nav-link">🔐 Iniciar sesión</a>
+  <a href="registro.html" class="nav-link">✏️ Registrarse</a>
+</div>
+
+<div style="background:var(--grad);padding:48px 24px 56px;text-align:center;">
+  <h1 style="font-family:var(--font-d);color:var(--white);font-size:clamp(1.7rem,4vw,2.5rem);margin-bottom:10px;">Nuestros Especialistas</h1>
+  <p style="color:rgba(255,255,255,.78);font-size:.95rem;max-width:500px;margin:0 auto;">55 médicos especializados en 11 áreas de la salud listos para atenderte</p>
+</div>
+
+<div class="section">
+  <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:24px;">
+    <input class="search-input" id="buscarDoc" placeholder="🔍 Buscar médico por nombre..." style="max-width:320px;" oninput="renderMedicos()"/>
+    <select id="filtroEsp" class="search-input" style="max-width:240px;" onchange="renderMedicos()">
+      <option value="">Todas las especialidades</option>
+    </select>
+  </div>
+
+  <div class="filters" id="filtros">
+    <button class="filter-btn active" onclick="filtrar('',this)">Todos</button>
+  </div>
+
+  <p style="color:var(--text-m);font-size:.85rem;margin-bottom:20px;" id="contadorMed"></p>
+
+  <div class="doctors-grid" id="medicosGrid"></div>
+</div>
+
+<footer class="footer">
+  <div class="footer-brand">Medi<span>Sys</span></div>
+  <div class="footer-links">
+    <a href="../index.html">Inicio</a>
+    <a href="agendar.html">Agendar cita</a>
+    <a href="login.html">Mi portal</a>
+  </div>
+  <div class="footer-copy">© 2026 MediSys · Anthony Rosero · PUCE</div>
+</footer>
+
+<button class="dark-btn-float" id="darkBtn" onclick="toggleDarkMode()" title="Cambiar tema">🌙</button>
+
+<script type="module">
+import { MEDICOS, ESPECIALIDADES, toggleDark } from '../js/firebase-config.js';
+
+window.toggleDarkMode = toggleDark;
+(function(){ if(localStorage.getItem('medisys_dark')==='true'){ document.documentElement.classList.add('dark'); const b=document.getElementById('darkBtn'); if(b) b.textContent='☀️'; } })();
+window.toggleMobile=()=>{ document.getElementById('hamburger').classList.toggle('open'); document.getElementById('mobileMenu').classList.toggle('open'); };
+
+// Filtros
+const filtrosEl=document.getElementById('filtros');
+const selEsp=document.getElementById('filtroEsp');
+ESPECIALIDADES.forEach(esp=>{
+  const btn=document.createElement('button');
+  btn.className='filter-btn'; btn.textContent=esp;
+  btn.onclick=()=>filtrar(esp,btn);
+  filtrosEl.appendChild(btn);
+
+  const opt=document.createElement('option');
+  opt.value=esp; opt.textContent=esp;
+  selEsp.appendChild(opt);
+});
+
+let filtroActivo='';
+window.filtrar=(esp,btn)=>{
+  filtroActivo=esp;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  selEsp.value=esp;
+  renderMedicos();
+};
+selEsp.addEventListener('change',()=>{
+  filtroActivo=selEsp.value;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  const btn=Array.from(document.querySelectorAll('.filter-btn')).find(b=>b.textContent===filtroActivo);
+  if(btn)btn.classList.add('active');
+  else document.querySelector('.filter-btn').classList.add('active');
+  renderMedicos();
+});
+
+window.renderMedicos=()=>{
+  const q=(document.getElementById('buscarDoc').value||'').toLowerCase();
+  const list=MEDICOS.filter(m=>(!filtroActivo||m.especialidad===filtroActivo)&&(!q||m.nombre.toLowerCase().includes(q)));
+  document.getElementById('contadorMed').textContent=`Mostrando ${list.length} médico${list.length!==1?'s':''}`;
+  const grid=document.getElementById('medicosGrid');
+  if(list.length===0){ grid.innerHTML='<p class="text-muted text-center" style="grid-column:1/-1;padding:40px">No se encontraron médicos.</p>'; return; }
+  grid.innerHTML=list.map(m=>`
+    <div class="doctor-card">
+      <div class="doctor-card-img">
+        <img src="${m.avatar}" alt="${m.nombre}" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed=default'"/>
+        <span class="doctor-esp-badge">${m.especialidad}</span>
+      </div>
+      <div class="doctor-card-body">
+        <div class="doctor-name">${m.nombre}</div>
+        <div class="doctor-info">⏰ ${m.horario}</div>
+        <div class="doctor-info">🏆 ${m.experiencia} de experiencia</div>
+        <button class="btn-agendar" onclick="window.location.href='agendar.html?medico=${m.id}'">📅 Agendar cita</button>
+      </div>
+    </div>`).join('');
+};
+
+renderMedicos();
+</script>
+</body>
+</html>
